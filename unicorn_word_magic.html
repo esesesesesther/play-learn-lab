@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elisabth's hanging Unicorn game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: gentle, cheerful, a picture book for a five-year-old.
+IDEA: a sticker-book page where each wrong letter adds a sticker of the unicorn.
+PICTURE: a big pastel sky card with the unicorn drawn piece by piece.
+COLOUR and TYPE: lavender ground, rainbow letter tiles, gold stars; Fredoka.
+LAYOUT: phone first - picture, word, letter keys; side by side on wide screens.
+*/
+:root{color-scheme:light dark;
+  --bg:light-dark(#F3E8FF,#1E1638);
+  --ink:light-dark(#3B2A6B,#F1E9FF);
+  --soft:light-dark(#7B4FD6,#C7B3FF);
+  --sky:light-dark(#DDF3FF,#2B2F6B);
+  --cloud:light-dark(#FFFFFF,#4A4F8F);
+  --card:light-dark(#FFFFFF,#2A2050);
+  --used:light-dark(#E9ECEF,#3A3360);
+  --usedink:light-dark(#ADB5BD,#7D74A8);
+  --pink:#D6336C;--gold:#E8A800}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Fredoka,"Comic Sans MS",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:1100px;margin:0 auto;padding:12px max(3vw,12px) 28px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+h1{margin:0;font-size:clamp(24px,6vw,38px);line-height:1.05;color:var(--soft);font-weight:700}
+.stars{font-weight:700;color:var(--gold);font-size:20px;white-space:nowrap}
+.game{display:grid;gap:14px;margin-top:10px}
+@media(min-width:820px){.game{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}}
+.pic{background:var(--sky);border-radius:28px;overflow:hidden;aspect-ratio:1;max-height:40vh;width:100%;margin:0 auto;max-width:40vh}
+@media(min-width:820px){.pic{max-height:none;max-width:none}}
+.pic svg{display:block;width:100%;height:100%}
+.side{display:flex;flex-direction:column;gap:12px}
+.hint{display:flex;gap:10px;align-items:center;background:var(--card);border-radius:18px;padding:10px 14px;font-size:19px}
+.hint span{flex:1}
+.speak{flex:none;border:0;border-radius:14px;background:#B197FC;color:#fff;font:600 16px Fredoka,sans-serif;min-height:44px;padding:0 14px;cursor:pointer}
+.word{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;min-height:64px}
+.word b{display:grid;place-items:center;width:var(--tile,48px);height:calc(var(--tile,48px)*1.2);border-bottom:5px solid var(--soft);font-size:calc(var(--tile,48px)*.8);font-weight:700;line-height:1}
+.word b.pop{animation:pop .4s}
+.msg{text-align:center;color:var(--pink);font-size:19px;font-weight:600;min-height:56px}
+.meter{text-align:center;color:var(--soft);font-size:16px}
+.keys{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
+@media(min-width:520px){.keys{grid-template-columns:repeat(9,minmax(0,1fr))}}
+.keys button{min-height:50px;border:0;border-radius:14px;color:#fff;font:700 24px Fredoka,sans-serif;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.15)}
+.keys button:active{transform:translateY(2px);box-shadow:none}
+.keys button.yellow{color:#5C4B8A}
+.keys button.right{background:#8CE99A!important;color:#2B8A3E}
+.keys button.wrong{background:var(--used)!important;color:var(--usedink);box-shadow:none}
+.newword{border:0;border-radius:18px;background:#7B4FD6;color:#fff;font:700 20px Fredoka,sans-serif;min-height:54px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+details{margin-top:22px;background:var(--card);border-radius:18px;padding:12px 16px;font-size:16px}
+summary{cursor:pointer;font-weight:600;color:var(--soft)}
+textarea{width:100%;min-height:220px;font:16px/1.4 ui-monospace,monospace;border-radius:12px;border:2px solid #C9B6F2;padding:10px;background:var(--bg);color:var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.row button{border:0;border-radius:12px;min-height:44px;padding:0 16px;font:600 16px Fredoka,sans-serif;cursor:pointer;background:#B197FC;color:#fff}
+.row button.plain{background:var(--used);color:var(--ink)}
+.small{font-size:14px;opacity:.8}
+/* Unicorn animations */
+.part{opacity:0;transition:opacity .3s}
+.part.on{opacity:1;animation:pop .5s}
+.part{transform-box:fill-box;transform-origin:center}
+#uni.bounce{animation:bounce .5s ease-in-out 5}
+#uni.fly{animation:fly 2.6s ease-in forwards}
+#rainbow{opacity:0;transition:opacity .8s}
+#rainbow.on{opacity:1}
+.twinkle .star{animation:twinkle .5s infinite alternate}
+@keyframes pop{0%{transform:scale(.3)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes bounce{50%{transform:translateY(-30px)}}
+@keyframes fly{to{transform:translate(380px,-560px) rotate(-10deg)}}
+@keyframes twinkle{to{fill:#FF8CC6}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Elisabth's hanging Unicorn game</h1>
+    <div class="stars" id="stars">Gold stars: 0</div>
+  </header>
+
+  <div class="game">
+    <!-- THE PICTURE: each unicorn piece is a <g class="part"> that is shown in turn -->
+    <div class="pic">
+      <svg viewBox="0 0 460 460" role="img" aria-label="Unicorn picture">
+        <g fill="var(--cloud)">
+          <ellipse cx="85" cy="48" rx="45" ry="18"/><ellipse cx="102" cy="38" rx="24" ry="20"/>
+          <ellipse cx="375" cy="38" rx="45" ry="18"/><ellipse cx="392" cy="28" rx="24" ry="20"/>
+          <ellipse cx="195" cy="428" rx="45" ry="18"/><ellipse cx="212" cy="418" rx="24" ry="20"/>
+        </g>
+        <g id="rainbow" fill="none" stroke-width="12"></g>
+        <text id="dust" x="230" y="235" text-anchor="middle" font-size="22" fill="#B197FC" font-family="Fredoka, sans-serif">~ GUESS!!!! ~</text>
+        <text id="bye" x="230" y="235" text-anchor="middle" font-size="28" font-weight="700" fill="#7B4FD6" font-family="Fredoka, sans-serif" opacity="0">Bye bye! Try another word!</text>
+
+        <!-- Drawn back to front so the head sits on top of the body -->
+        <g id="uni" stroke-linejoin="round">
+          <g class="part" data-part="tail" fill="none" stroke-width="8" stroke-linecap="round" id="tail"></g>
+          <g class="part" data-part="legs" id="legs"></g>
+          <g class="part" data-part="body" fill="#fff" stroke="#C9B6F2" stroke-width="3">
+            <polygon points="290,160 345,175 330,270 270,270"/>
+            <ellipse cx="227" cy="280" rx="118" ry="55"/>
+            <g fill="#F1E6FF" stroke="none"><circle cx="187" cy="272" r="7"/><circle cx="237" cy="272" r="7"/><circle cx="287" cy="272" r="7"/></g>
+          </g>
+          <g class="part" data-part="mane" id="mane"></g>
+          <g class="part" data-part="head">
+            <ellipse cx="360" cy="150" rx="60" ry="40" fill="#fff" stroke="#C9B6F2" stroke-width="3"/>
+            <circle cx="402" cy="167" r="17" fill="#FFE3F1"/>
+            <path d="M340 147 Q352 158 365 147" fill="none" stroke="#5C4B8A" stroke-width="3" stroke-linecap="round"/>
+            <ellipse cx="347" cy="166" rx="9" ry="6" fill="#FFB3D9"/>
+            <path d="M382 174 Q392 182 403 174" fill="none" stroke="#5C4B8A" stroke-width="2.5" stroke-linecap="round"/>
+          </g>
+          <g class="part" data-part="ear">
+            <polygon points="318,125 330,78 348,118" fill="#fff" stroke="#C9B6F2" stroke-width="3"/>
+            <polygon points="325,118 331,92 341,116" fill="#FFB3D9"/>
+          </g>
+          <g class="part" data-part="horn">
+            <polygon points="350,118 375,118 390,35" fill="#FFD43B" stroke="#E8A800" stroke-width="2"/>
+            <g stroke="#E8A800" stroke-width="2.5" stroke-linecap="round">
+              <line x1="357" y1="103" x2="377" y2="95"/><line x1="363" y1="80" x2="381" y2="72"/><line x1="369" y1="60" x2="384" y2="53"/>
+            </g>
+          </g>
+          <g class="part" data-part="stars" id="starsArt" fill="#FFD43B"></g>
+        </g>
+      </svg>
+    </div>
+
+    <div class="side">
+      <div class="hint"><span id="hint">Hint</span><button class="speak" id="speak">Read it to me</button></div>
+      <div class="word" id="word" aria-live="polite"></div>
+      <div class="msg" id="msg"></div>
+      <div class="meter" id="meter"></div>
+      <div class="keys" id="keys"></div>
+      <button class="newword" id="newword">New word</button>
+    </div>
+  </div>
+
+  <!-- GROWN-UPS: edit the word list on this device -->
+  <details>
+    <summary>For grown-ups: change the word list</summary>
+    <p class="small">One word per line, then a comma, then the hint. Letters only in the word. Saved on this phone or tablet only.</p>
+    <textarea id="wordsBox" spellcheck="false"></textarea>
+    <div class="row">
+      <button id="save">Save words</button>
+      <button id="reset" class="plain">Back to the starting list</button>
+      <span id="saved" class="small"></span>
+    </div>
+  </details>
+</div>
+
+<script>
+{
+// ---------------------------------------------------------------------------
+// STARTING WORD LIST: [word, hint]. Edit here, or use the grown-ups box.
+// ---------------------------------------------------------------------------
+const DEFAULT_WORDS = [
+  ["CAT", "It says meow."],
+  ["DOG", "It says woof."],
+  ["COW", "It says moo."],
+  ["PIG", "It says oink and loves mud."],
+  ["HEN", "A mummy chicken that lays eggs."],
+  ["DUCK", "It says quack."],
+  ["FROG", "It is green, it hops and says ribbit."],
+  ["FISH", "It swims in the water."],
+  ["BIRD", "It has wings and sings tweet tweet."],
+  ["BEE", "It buzzes and makes honey."],
+  ["ANT", "A tiny bug that lives in a hill."],
+  ["OWL", "It says hoo hoo at night."],
+  ["FOX", "An orange animal with a fluffy tail."],
+  ["BEAR", "A big furry animal that loves honey."],
+  ["LION", "A big cat that roars."],
+  ["TIGER", "A big orange cat with stripes."],
+  ["ZEBRA", "A horse with black and white stripes."],
+  ["HORSE", "You can ride it. It says neigh."],
+  ["SHEEP", "It gives us wool and says baa."],
+  ["GOAT", "It has a little beard and says maa."],
+  ["MOUSE", "A tiny animal that squeaks and loves cheese."],
+  ["RABBIT", "It has long ears and hops."],
+  ["SNAKE", "It is long, has no legs and goes hiss."],
+  ["SNAIL", "It carries its house on its back."],
+  ["WHALE", "The biggest animal in the sea."],
+  ["DOLPHIN", "A clever sea animal that jumps and clicks."],
+  ["CRAB", "It walks sideways on the beach."],
+  ["PANDA", "A black and white bear that eats bamboo."],
+  ["MONKEY", "It swings in trees and loves bananas."],
+  ["GIRAFFE", "It has a very, very long neck."],
+  ["ELEPHANT", "A big grey animal with a long trunk."],
+  ["PENGUIN", "A black and white bird that waddles."],
+  ["PUPPY", "A baby dog."],
+  ["KITTEN", "A baby cat."],
+  ["CHICK", "A baby chicken."],
+  ["LAMB", "A baby sheep."],
+  ["TURTLE", "It is slow and has a shell."],
+  ["PONY", "A small horse."],
+  ["BUTTERFLY", "A bug with big, pretty wings."],
+  ["LADYBIRD", "A little red bug with black spots."],
+  ["OCTOPUS", "A sea animal with eight legs."],
+  ["SQUIRREL", "It has a bushy tail and collects nuts."],
+  ["HEDGEHOG", "A small animal covered in spikes."],
+  ["DRAGON", "A magic creature that can fly."],
+  ["CAKE", "You eat it on your birthday."],
+  ["MILK", "A white drink that comes from cows."],
+  ["APPLE", "A crunchy red or green fruit."],
+  ["BANANA", "A long yellow fruit that monkeys love."],
+  ["PEAR", "A green fruit shaped like a bell."],
+  ["PLUM", "A small purple fruit with a stone inside."],
+  ["GRAPE", "A tiny round fruit that grows in bunches."],
+  ["LEMON", "A yellow fruit that tastes very sour."],
+  ["ORANGE", "A round fruit with the same name as its colour."],
+  ["CHERRY", "A little red fruit on a stalk."],
+  ["MELON", "A big fruit, juicy inside."],
+  ["STRAWBERRY", "A red fruit with tiny seeds on the outside."],
+  ["BREAD", "You make toast and sandwiches with it."],
+  ["CHEESE", "Mice love it. You put it on pizza."],
+  ["EGG", "A hen lays it."],
+  ["JAM", "Sweet fruit spread you put on toast."],
+  ["HONEY", "Sweet, sticky food made by bees."],
+  ["PIZZA", "Round food with cheese and tomato on top."],
+  ["PASTA", "Spaghetti is one kind of this."],
+  ["SOUP", "Warm food you eat with a spoon from a bowl."],
+  ["RICE", "Lots of tiny white grains you eat."],
+  ["CARROT", "An orange vegetable that rabbits love."],
+  ["PEAS", "Little green balls that grow in a pod."],
+  ["CORN", "Yellow food that pops into popcorn."],
+  ["BISCUIT", "A crunchy treat you dip in milk."],
+  ["JUICE", "A drink made by squeezing fruit."],
+  ["WATER", "You drink it and swim in it."],
+  ["TOAST", "Bread that is warm and crunchy."],
+  ["POPCORN", "A snack you eat at the cinema."],
+  ["PANCAKE", "Flat and round, you flip it in a pan."],
+  ["CUPCAKE", "A small cake in a paper case."],
+  ["SANDWICH", "Two slices of bread with food in the middle."],
+  ["YOGURT", "A creamy food you eat with a spoon."],
+  ["BED", "You sleep in it."],
+  ["CUP", "You drink from it."],
+  ["HAT", "You wear it on your head."],
+  ["BAG", "You carry things in it."],
+  ["BOX", "You can put things inside it and close the lid."],
+  ["KEY", "It opens a door."],
+  ["DOOR", "You open it to go into a room."],
+  ["BOOK", "You read it."],
+  ["BALL", "You kick it or throw it."],
+  ["DOLL", "A toy that looks like a little person."],
+  ["SOCK", "You wear it on your foot inside a shoe."],
+  ["SHOE", "You wear it on your foot to go outside."],
+  ["COAT", "You wear it to stay warm outside."],
+  ["BOAT", "It floats on the water."],
+  ["CAR", "Grown-ups drive it on the road."],
+  ["BUS", "A big vehicle that carries lots of people."],
+  ["TRAIN", "It goes choo choo on the tracks."],
+  ["PLANE", "It flies high in the sky."],
+  ["BIKE", "It has two wheels and pedals."],
+  ["LAMP", "It gives light in your room."],
+  ["CLOCK", "It tells you the time."],
+  ["CHAIR", "You sit on it."],
+  ["TABLE", "You eat your dinner on it."],
+  ["SPOON", "You eat soup with it."],
+  ["FORK", "It has spikes to pick up food."],
+  ["PLATE", "You put your food on it."],
+  ["BATH", "You get clean in it with bubbles."],
+  ["SOAP", "It makes bubbles and cleans your hands."],
+  ["TEDDY", "A soft bear you cuddle."],
+  ["KITE", "It flies in the wind on a string."],
+  ["DRUM", "You bang it to make music."],
+  ["PIANO", "It has black and white keys to play music."],
+  ["CASTLE", "A big building where a king and queen live."],
+  ["HOUSE", "A home where people live."],
+  ["GARDEN", "Flowers and grass grow there."],
+  ["WINDOW", "You look outside through it."],
+  ["PILLOW", "You rest your head on it in bed."],
+  ["BLANKET", "It keeps you warm in bed."],
+  ["CROWN", "A king or queen wears it on their head."],
+  ["DRESS", "Clothes for a party or a princess."],
+  ["BOOTS", "You wear them to splash in puddles."],
+  ["TOOTHBRUSH", "You clean your teeth with it."],
+  ["SUN", "It shines in the sky in the daytime."],
+  ["MOON", "It glows in the sky at night."],
+  ["STAR", "It twinkles in the sky at night."],
+  ["SKY", "It is blue and the clouds float in it."],
+  ["RAIN", "Water that falls from the clouds."],
+  ["SNOW", "White and cold, it falls in winter."],
+  ["WIND", "You can't see it but it blows the leaves."],
+  ["CLOUD", "Fluffy and white, it floats in the sky."],
+  ["TREE", "It is tall with a trunk and leaves."],
+  ["LEAF", "It grows on a tree and falls in autumn."],
+  ["FLOWER", "It grows in the garden and smells nice."],
+  ["ROSE", "A pretty flower, often red."],
+  ["GRASS", "It is green and grows on the ground."],
+  ["SEA", "Big blue water where fish live."],
+  ["BEACH", "Sand by the sea where you build sandcastles."],
+  ["SAND", "You build castles with it at the beach."],
+  ["SHELL", "You find it on the beach."],
+  ["HILL", "A little mountain you can roll down."],
+  ["ROCK", "It is hard and heavy."],
+  ["RIVER", "Water that flows a long way."],
+  ["POND", "A small lake where ducks swim."],
+  ["RAINBOW", "Lots of colours in the sky after the rain."],
+  ["PUDDLE", "You jump and splash in it."],
+  ["SNOWMAN", "You build it in winter with a carrot nose."],
+  ["FOREST", "A place with lots and lots of trees."],
+  ["MOUNTAIN", "A very, very big hill."],
+  ["ISLAND", "Land with water all around it."],
+  ["MUM", "She loves you very much."],
+  ["DAD", "He loves you very much."],
+  ["BABY", "A very little person."],
+  ["GRANDMA", "Your mum's mum or your dad's mum."],
+  ["GRANDPA", "Your mum's dad or your dad's dad."],
+  ["FRIEND", "Someone you like to play with."],
+  ["TEACHER", "The grown-up who helps you learn at school."],
+  ["DOCTOR", "Helps you get better when you are poorly."],
+  ["NURSE", "Helps the doctor look after people."],
+  ["FARMER", "Looks after cows, sheep and pigs."],
+  ["PRINCESS", "The daughter of a king and queen."],
+  ["PRINCE", "The son of a king and queen."],
+  ["QUEEN", "She wears a crown and lives in a palace."],
+  ["KING", "He wears a crown and lives in a castle."],
+  ["FAIRY", "A tiny magic person with wings."],
+  ["WIZARD", "A magic man with a pointy hat."],
+  ["PIRATE", "Sails a ship looking for treasure."],
+  ["SCHOOL", "The place where you go to learn."],
+  ["PARK", "A place with swings and slides."],
+  ["SHOP", "You buy things there."],
+  ["ZOO", "Lots of animals live there for you to visit."],
+  ["FARM", "Cows, pigs and sheep live there."],
+  ["LIBRARY", "A place with lots of books."],
+  ["CATHEDRAL", "A very big, very old church."],
+  ["PLAYGROUND", "A place with swings, slides and climbing frames."],
+  ["HAND", "It has five fingers."],
+  ["FOOT", "You stand on it. It has five toes."],
+  ["NOSE", "You smell with it."],
+  ["EYE", "You see with it."],
+  ["EAR", "You hear with it."],
+  ["HAIR", "It grows on your head."],
+  ["TEETH", "You brush them twice a day."],
+  ["KNEE", "The bendy part in the middle of your leg."],
+  ["ARM", "Your hand is at the end of it."],
+  ["LEG", "You walk and run with it."],
+  ["MOUTH", "You eat and talk with it."],
+  ["TUMMY", "Your food goes in there."],
+  ["RED", "The colour of a strawberry."],
+  ["BLUE", "The colour of the sky."],
+  ["GREEN", "The colour of grass."],
+  ["PINK", "The colour of a flamingo."],
+  ["PURPLE", "The colour of grapes."],
+  ["YELLOW", "The colour of a banana."],
+  ["BROWN", "The colour of chocolate."],
+  ["BLACK", "The colour of the night sky."],
+  ["WHITE", "The colour of snow."],
+  ["GOLD", "A shiny yellow colour, like treasure."],
+  ["SILVER", "A shiny grey colour, like a spoon."],
+  ["ONE", "The number after zero."],
+  ["TWO", "One plus one."],
+  ["THREE", "The number after two."],
+  ["FOUR", "A cat has this many legs."],
+  ["FIVE", "You have this many fingers on one hand."],
+  ["SIX", "The number after five."],
+  ["SEVEN", "There are this many days in a week."],
+  ["EIGHT", "An octopus has this many legs."],
+  ["NINE", "The number before ten."],
+  ["TEN", "All your fingers together."],
+  ["RUN", "Go very fast on your legs."],
+  ["JUMP", "Push off the ground and go up in the air."],
+  ["HOP", "Jump on one foot, like a bunny."],
+  ["SWIM", "What fish do in the water."],
+  ["SLEEP", "What you do in bed at night."],
+  ["EAT", "What you do with your food."],
+  ["DRINK", "What you do with juice or milk."],
+  ["SING", "Make music with your voice."],
+  ["DANCE", "Move your body to the music."],
+  ["PLAY", "What you do with your toys."],
+  ["READ", "What you do with a book."],
+  ["DRAW", "Make a picture with a pencil."],
+  ["PAINT", "Make a picture with a brush."],
+  ["CLAP", "Bang your hands together."],
+  ["WAVE", "Move your hand to say hello or bye bye."],
+  ["SMILE", "What your face does when you are happy."],
+  ["LAUGH", "What you do when something is funny."],
+  ["HUG", "Wrap your arms around someone you love."],
+  ["CLIMB", "Go up a tree or a ladder."],
+  ["SKIP", "A happy hop-step way to move."],
+  ["BAKE", "Make a cake in the oven."],
+  ["WRITE", "Put letters on paper with a pencil."],
+  ["HAPPY", "How you feel when you smile."],
+  ["SAD", "How you feel when you cry."],
+  ["BIG", "An elephant is very this."],
+  ["SMALL", "A mouse is very this."],
+  ["HOT", "How the sun feels in summer."],
+  ["COLD", "How ice cream feels."],
+  ["FAST", "A cheetah runs very this."],
+  ["SLOW", "A snail moves very this."],
+  ["SOFT", "A teddy bear feels this way."],
+  ["LOUD", "A drum is very this."],
+  ["QUIET", "As quiet as a mouse."],
+  ["FUNNY", "It makes you laugh."],
+  ["SILLY", "Being funny and a bit daft."],
+  ["KIND", "Being nice and helping others."],
+  ["BRAVE", "Not scared to try new things."],
+  ["SLEEPY", "How you feel at bedtime."],
+  ["YUMMY", "Food that tastes really good."],
+  ["UNICORN", "A magic horse with a horn!"],
+  ["HORN", "A unicorn has one on its head."],
+  ["MAGIC", "What a wizard or fairy can do."],
+  ["WAND", "A magic stick a fairy waves."],
+  ["SPARKLE", "To shine and twinkle."],
+  ["GLITTER", "Tiny shiny sparkles for crafts."],
+  ["WISH", "What you make when you blow out candles."],
+  ["WINGS", "Birds and fairies use them to fly."],
+  ["DREAM", "A story you see when you sleep."],
+  ["PARTY", "Friends, games and cake!"],
+  ["BIRTHDAY", "The special day you get one year older."],
+  ["PRESENT", "A surprise wrapped in paper."],
+  ["BALLOON", "You blow air into it and it floats."],
+  ["CATHEDRAL", "The name of your school or the type of church"],
+  ["ELISABETH", "A cute girl's name"],
+  ["ZOEY", "Your friend's name"],
+  ["ZUNAISHA", "Your friend's name"],
+  ["EMILY", "Your friend's name"],
+  ["ARISSA", "Your friend's name"],
+  ["ARIA", "Your friend's name"],
+  ["PHOENIX", "Your friend's name"],
+  ["ARIAN", "Your friend's name"],
+  ["JANIS", "Your friend's name"],
+  ["CANDLE", "You blow it out on a birthday cake."]
+];
+
+// Order the unicorn appears in: one piece per wrong guess (8 = 8 chances).
+const PARTS = ["head", "horn", "ear", "mane", "body", "legs", "tail", "stars"];
+const MAX_WRONG = PARTS.length;
+const RAINBOW = ["#FF6B6B", "#FFA94D", "#FFE066", "#69DB7C", "#4DABF7", "#B197FC"];
+const GOOD = ["Yay!", "Brilliant!", "Super!", "Magic!", "Well done!"];
+const TRY = ["Oopsie!", "Not that one!", "Good try!", "Ooh, so close!"];
+const PART_NAMES = {head: "head", horn: "magic horn", ear: "ear", mane: "rainbow mane",
+                    body: "body", legs: "legs", tail: "swishy tail", stars: "sparkly stars"};
+
+// Small helpers
+const $ = id => document.getElementById(id);
+const pick = list => list[Math.floor(Math.random() * list.length)];
+const NS = "http://www.w3.org/2000/svg";
+function svgEl(tag, attrs, parent) {
+  const el = document.createElementNS(NS, tag);
+  for (const k in attrs) el.setAttribute(k, attrs[k]);
+  parent.appendChild(el);
+  return el;
+}
+// Browser storage may be blocked; the game still works without it.
+function load(key, fallback) { try { const v = localStorage.getItem(key); return v === null ? fallback : JSON.parse(v); } catch (e) { return fallback; } }
+function store(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; } }
+
+// ---------------------------------------------------------------------------
+// DRAW THE REPEATED UNICORN PIECES (mane puffs, legs, tail, stars, rainbow)
+// ---------------------------------------------------------------------------
+[[318,115],[302,135],[292,158],[285,182],[282,206],[280,230]].forEach(([x, y], i) =>
+  svgEl("ellipse", {cx: x, cy: y, rx: 20, ry: 16, fill: RAINBOW[i]}, $("mane")));
+[140, 180, 270, 310].forEach(x => {
+  svgEl("rect", {x, y: 310, width: 24, height: 90, rx: 4, fill: "#fff", stroke: "#C9B6F2", "stroke-width": 3}, $("legs"));
+  svgEl("rect", {x, y: 388, width: 24, height: 17, rx: 4, fill: "#FFB3D9", stroke: "#C9B6F2", "stroke-width": 3}, $("legs"));
+});
+RAINBOW.forEach((c, i) => {
+  const o = i * 7;
+  svgEl("path", {d: `M120 ${250+o} C75 ${240+o} 55 ${290+o} 85 ${330+o}`, stroke: c}, $("tail"));
+  const r = 210 - i * 12;
+  svgEl("path", {d: `M${230-r} 280 A${r} ${r} 0 0 1 ${230+r} 280`, stroke: c}, $("rainbow"));
+});
+[[60,70,18],[200,90,14],[430,95,16],[70,190,12],[430,260,14],[40,390,16],[420,410,18],[290,440,12]].forEach(([x, y, s]) => {
+  const pts = [];
+  for (let k = 0; k < 10; k++) {
+    const r = k % 2 ? s / 2.5 : s, a = Math.PI / 2 + k * Math.PI / 5;
+    pts.push((x + r * Math.cos(a)).toFixed(1) + "," + (y - r * Math.sin(a)).toFixed(1));
+  }
+  svgEl("polygon", {points: pts.join(" "), class: "star"}, $("starsArt"));
+});
+
+// ---------------------------------------------------------------------------
+// GAME STATE
+// ---------------------------------------------------------------------------
+let words = load("unicornWords", DEFAULT_WORDS);
+let goldStars = load("unicornStars", 0);
+let bag = [];                 // shuffled words, so the same word doesn't repeat soon
+let secret = "", hint = "", guessed = new Set(), wrong = 0, over = false;
+
+// Build the A-Z keys once
+const keyButtons = {};
+"ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").forEach((letter, i) => {
+  const b = document.createElement("button");
+  b.textContent = letter;
+  b.dataset.colour = RAINBOW[i % RAINBOW.length];
+  b.addEventListener("click", () => guess(letter));
+  $("keys").appendChild(b);
+  keyButtons[letter] = b;
+});
+
+function nextWord() {
+  if (bag.length === 0) bag = [...words].sort(() => Math.random() - 0.5);
+  return bag.pop();
+}
+
+function newWord() {
+  [secret, hint] = nextWord();
+  guessed = new Set(); wrong = 0; over = false;
+  $("hint").textContent = hint ? "Hint: " + hint : "Can you find the word?";
+  $("msg").textContent = "Let's find the secret word!";
+  for (const b of Object.values(keyButtons)) {
+    b.className = b.dataset.colour === "#FFE066" ? "yellow" : "";
+    b.style.background = b.dataset.colour;
+  }
+  $("uni").classList.remove("bounce", "fly");
+  $("rainbow").classList.remove("on");
+  $("starsArt").classList.remove("twinkle");
+  $("bye").setAttribute("opacity", 0);
+  drawWord(); drawUnicorn(0);
+}
+
+function guess(letter) {
+  if (over || guessed.has(letter)) return;
+  guessed.add(letter);
+  if (secret.includes(letter)) {
+    keyButtons[letter].classList.add("right");
+    $("msg").textContent = `${pick(GOOD)} ${letter} is in the word!`;
+    drawWord(letter);
+  } else {
+    keyButtons[letter].classList.add("wrong");
+    wrong++;
+    $("msg").textContent = `${pick(TRY)} No ${letter}. A sparkle drew the unicorn's ${PART_NAMES[PARTS[wrong - 1]]}!`;
+    drawUnicorn(wrong);
+  }
+  checkEnd();
+}
+
+function checkEnd() {
+  const foundAll = [...secret].every(l => guessed.has(l));
+  if (foundAll) {
+    over = true;
+    goldStars++; store("unicornStars", goldStars);
+    $("msg").textContent = "You found the word! You are a SUPERSTAR!";
+    drawUnicorn(MAX_WRONG);                       // the whole unicorn as a reward
+    $("rainbow").classList.add("on");
+    $("starsArt").classList.add("twinkle");
+    $("uni").classList.add("bounce");
+    say(`${secret}! You found the word!`);
+  } else if (wrong === MAX_WRONG) {
+    over = true;
+    guessed = new Set(secret);                    // show the word
+    drawWord();
+    $("msg").textContent = `The unicorn is all ready! The word was ${secret}.`;
+    setTimeout(() => $("uni").classList.add("fly"), 700);
+    setTimeout(() => $("bye").setAttribute("opacity", 1), 3200);
+  }
+  $("stars").textContent = "Gold stars: " + goldStars;
+}
+
+// ---------------------------------------------------------------------------
+// DRAWING
+// ---------------------------------------------------------------------------
+function drawWord(justFound) {
+  const tile = secret.length <= 5 ? 52 : secret.length <= 7 ? 42 : 32;
+  $("word").style.setProperty("--tile", tile + "px");
+  $("word").innerHTML = "";
+  for (const l of secret) {
+    const b = document.createElement("b");
+    b.textContent = guessed.has(l) ? l : "";
+    if (l === justFound) b.className = "pop";
+    $("word").appendChild(b);
+  }
+}
+
+function drawUnicorn(pieces) {
+  const shown = PARTS.slice(0, pieces);
+  document.querySelectorAll(".part").forEach(g =>
+    g.classList.toggle("on", shown.includes(g.dataset.part)));
+  $("dust").style.display = pieces === 0 ? "" : "none";
+  $("meter").textContent = `Magic sparkles left: ${MAX_WRONG - wrong}`;
+}
+
+// Read the hint out loud (uses the phone's built-in voice, if it has one)
+function say(text) {
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 0.9; u.lang = "en-GB";
+    speechSynthesis.speak(u);
+  } catch (e) { /* no voice available - that's fine */ }
+}
+
+// ---------------------------------------------------------------------------
+// GROWN-UPS WORD EDITOR
+// ---------------------------------------------------------------------------
+function fillBox() { $("wordsBox").value = words.map(([w, h]) => h ? `${w}, ${h}` : w).join("\n"); }
+$("save").addEventListener("click", () => {
+  const list = [];
+  for (const line of $("wordsBox").value.split("\n")) {
+    const cut = line.indexOf(",");
+    const w = (cut < 0 ? line : line.slice(0, cut)).trim().toUpperCase();
+    const h = cut < 0 ? "" : line.slice(cut + 1).trim();
+    if (/^[A-Z]+$/.test(w)) list.push([w, h]);
+  }
+  if (list.length === 0) { $("saved").textContent = "Please add at least one word."; return; }
+  words = list; bag = [];
+  $("saved").textContent = store("unicornWords", words)
+    ? `Saved ${list.length} word${list.length === 1 ? "" : "s"}.` : `Using ${list.length} words (this browser can't save them).`;
+  fillBox(); newWord();
+});
+$("reset").addEventListener("click", () => {
+  words = DEFAULT_WORDS; bag = [];
+  try { localStorage.removeItem("unicornWords"); } catch (e) {}
+  $("saved").textContent = `Back to the ${words.length} starting words.`;
+  fillBox(); newWord();
+});
+
+// Buttons and the real keyboard
+$("speak").addEventListener("click", () => say(hint || "Can you find the word?"));
+$("newword").addEventListener("click", newWord);
+document.addEventListener("keydown", e => {
+  if (e.target.tagName === "TEXTAREA") return;
+  const l = e.key.toUpperCase();
+  if (/^[A-Z]$/.test(l)) guess(l);
+});
+
+fillBox();
+$("stars").textContent = "Gold stars: " + goldStars;
+newWord();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1665 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Magic Botanical Garden: Photosynthesis &amp; Respiration Quest</title>
+  <style>
+    /* ==========================================================================
+       1. DESIGN TOKENS & MYSTICAL DAY/NIGHT SKY SYSTEM
+       ========================================================================== */
+    :root {
+      --bg-day: linear-gradient(180deg, #ff9a9e 0%, #fad0c4 28%, #fbc2eb 62%, #a6c1ee 100%);
+      --bg-night: linear-gradient(180deg, #1b0a3c 0%, #3b186e 38%, #6d2887 72%, #2b1055 100%);
+      --card-bg: rgba(255, 252, 248, 0.94);
+      --card-border: #f3c6ff;
+      --text-primary: #2b1055;
+      --text-secondary: #58358a;
+      --plant-scale: 1;
+      --plant-tilt: 0deg;
+      --root-progress: 0;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Comic Sans MS', 'Chalkboard SE', 'Trebuchet MS', system-ui, -apple-system, sans-serif;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      color: var(--text-primary);
+      background: var(--bg-day);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+    }
+
+    /* Smooth cross-fade night sky overlay */
+    #night-sky-layer {
+      position: fixed;
+      inset: 0;
+      background: var(--bg-night);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.95s ease-in-out;
+      z-index: 0;
+    }
+    body.is-night #night-sky-layer {
+      opacity: 1;
+    }
+
+    /* Celestial Sun & Moon Orbs in the Sky */
+    .celestial-orb {
+      position: fixed;
+      top: 56px;
+      right: 18px;
+      font-size: 3.1rem;
+      pointer-events: none;
+      z-index: 1;
+      transition: transform 0.9s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.7s ease;
+    }
+    #sky-sun {
+      opacity: 1;
+      transform: translateY(0) scale(1) rotate(0deg);
+      filter: drop-shadow(0 0 22px rgba(253, 224, 71, 0.95));
+      animation: sunSpin 24s linear infinite;
+    }
+    body.is-night #sky-sun {
+      opacity: 0;
+      transform: translateY(70px) scale(0.4) rotate(90deg);
+    }
+
+    #sky-moon {
+      opacity: 0;
+      transform: translateY(-60px) scale(0.4);
+      filter: drop-shadow(0 0 18px rgba(224, 242, 254, 0.9));
+    }
+    body.is-night #sky-moon {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    @keyframes sunSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* Twinkling Night Stars */
+    .star {
+      position: fixed;
+      border-radius: 50%;
+      background: #ffffff;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.9s ease;
+      box-shadow: 0 0 8px 2px rgba(255, 255, 255, 0.85);
+      z-index: 1;
+    }
+    body.is-night .star {
+      animation: twinkle var(--duration, 3s) ease-in-out infinite;
+      animation-delay: var(--delay, 0s);
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.25; transform: scale(0.8); }
+      50% { opacity: 1; transform: scale(1.35); }
+    }
+
+    /* ==========================================================================
+       2. LAYOUT CONTAINERS & HEADER
+       ========================================================================== */
+    .app-shell {
+      position: relative;
+      z-index: 5;
+      width: 100%;
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 10px 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .pill-badge {
+      background: rgba(255, 255, 255, 0.9);
+      border: 2.5px solid #f0abfc;
+      border-radius: 999px;
+      padding: 6px 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 4px 12px rgba(43, 16, 85, 0.16);
+      font-weight: 800;
+      font-size: 0.98rem;
+      color: var(--text-primary);
+    }
+
+    .top-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.92);
+      border: 2.5px solid #d8b4fe;
+      border-radius: 999px;
+      padding: 6px 12px;
+      min-height: 40px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      color: var(--text-primary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 3px 10px rgba(43, 16, 85, 0.15);
+      transition: transform 0.15s ease;
+    }
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* ==========================================================================
+       3. PLANT SPECIES SELECTOR TABS
+       ========================================================================== */
+    .plant-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .plant-tab {
+      background: rgba(255, 255, 255, 0.84);
+      border: 3px solid rgba(216, 180, 254, 0.8);
+      border-radius: 18px;
+      padding: 8px 6px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 4px 10px rgba(43, 16, 85, 0.14);
+      color: var(--text-primary);
+    }
+    .plant-tab:hover {
+      transform: translateY(-2px);
+    }
+    .plant-tab.active {
+      background: linear-gradient(180deg, #ffffff 0%, #fdf4ff 100%);
+      border-color: #ec4899;
+      box-shadow: 0 6px 16px rgba(236, 72, 153, 0.35), 0 0 0 3px rgba(244, 114, 182, 0.35);
+      transform: translateY(-2px) scale(1.02);
+    }
+    .plant-tab-emoji {
+      font-size: 1.65rem;
+      line-height: 1.1;
+    }
+    .plant-tab-name {
+      font-size: 0.82rem;
+      font-weight: 800;
+      text-align: center;
+    }
+    .plant-tab-tag {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #7e22ce;
+      background: #f3e8ff;
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+
+    /* ==========================================================================
+       4. FAIRY GUIDE & SEQUENTIAL RECIPE SCROLL
+       ========================================================================== */
+    .scroll-panel {
+      background: var(--card-bg);
+      border: 3.5px solid var(--card-border);
+      border-radius: 24px;
+      padding: 12px 14px;
+      box-shadow: 0 10px 26px rgba(43, 16, 85, 0.22), inset 0 0 18px rgba(255, 224, 166, 0.4);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .fairy-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .fairy-avatar {
+      font-size: 3.2rem;
+      line-height: 1;
+      flex-shrink: 0;
+      animation: fairyHover 3.2s ease-in-out infinite;
+      filter: drop-shadow(0 0 14px rgba(253, 224, 71, 0.95));
+    }
+
+    @keyframes fairyHover {
+      0%, 100% { transform: translateY(0px) rotate(-3deg); }
+      50% { transform: translateY(-7px) rotate(3deg); }
+    }
+
+    .fairy-speech {
+      background: #fdf4ff;
+      border: 2px solid #f0abfc;
+      border-radius: 18px;
+      padding: 8px 12px;
+      flex: 1;
+      font-size: 0.96rem;
+      font-weight: 800;
+      line-height: 1.32;
+      color: #3b0764;
+      box-shadow: inset 0 2px 6px rgba(232, 121, 249, 0.15);
+    }
+
+    .biology-fact-bar {
+      background: linear-gradient(90deg, #fef3c7, #fce7f3, #e0f2fe);
+      border-radius: 12px;
+      padding: 5px 10px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #4c1d95;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* 3-Step Sequential Tracker */
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .step-card {
+      border-radius: 16px;
+      padding: 8px;
+      border: 2.5px solid #e9d5ff;
+      background: rgba(248, 250, 252, 0.8);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 4px;
+      transition: all 0.3s ease;
+      position: relative;
+    }
+
+    .step-card.step-locked {
+      opacity: 0.58;
+      filter: grayscale(0.35);
+    }
+
+    .step-card.step-active {
+      background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+      border-color: #f59e0b;
+      box-shadow: 0 5px 14px rgba(245, 158, 11, 0.32);
+      transform: scale(1.02);
+    }
+
+    .step-card.step-done {
+      background: linear-gradient(180deg, #ecfdf5 0%, #d1fae5 100%);
+      border-color: #10b981;
+    }
+
+    .step-title {
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: #6b21a8;
+    }
+    .step-active .step-title { color: #b45309; }
+    .step-done .step-title { color: #047857; }
+
+    .step-req {
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: #1e1b4b;
+      line-height: 1.25;
+    }
+
+    .step-slots {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 4px;
+      margin-top: 2px;
+      min-height: 24px;
+    }
+
+    .slot-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      border: 2px dashed #a855f7;
+      background: rgba(255, 255, 255, 0.65);
+      opacity: 0.55;
+      transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .slot-dot.filled {
+      opacity: 1;
+      border-style: solid;
+      border-color: #10b981;
+      background: #ffffff;
+      transform: scale(1.1);
+      box-shadow: 0 2px 6px rgba(16, 185, 129, 0.35);
+    }
+    .slot-dot.overflow {
+      opacity: 1;
+      border-style: solid;
+      border-color: #ef4444;
+      background: #fee2e2;
+      transform: scale(1.15);
+    }
+
+    /* ==========================================================================
+       5. CUTAWAY ECOSYSTEM STAGE (SKY / AIR ZONE + UNDERGROUND ROOT ZONE)
+       ========================================================================== */
+    .ecosystem-stage {
+      position: relative;
+      border-radius: 26px;
+      overflow: hidden;
+      border: 3.5px solid rgba(255, 255, 255, 0.75);
+      box-shadow: 0 12px 28px rgba(27, 10, 60, 0.35);
+      display: flex;
+      flex-direction: column;
+      min-height: 275px;
+      flex: 1;
+    }
+
+    /* Above-ground Air & Sky Zone */
+    .air-zone {
+      position: relative;
+      flex: 1.35;
+      min-height: 175px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 10px 12px 0;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.04) 100%);
+    }
+
+    /* Live Energy & Gas HUD inside Air Zone */
+    .ecosystem-hud {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    .hud-chip {
+      background: rgba(255, 255, 255, 0.88);
+      border: 2px solid #e9d5ff;
+      border-radius: 14px;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #2b1055;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+    }
+
+    .sugar-meter-bar {
+      width: 64px;
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #cbd5e1;
+    }
+    .sugar-meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f59e0b, #fde047);
+      transition: width 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* Ambient Floating CO2 Bubbles in the Air */
+    .ambient-gas-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 2;
+    }
+
+    .gas-bubble {
+      position: absolute;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      animation: floatGas 5.5s ease-in-out infinite;
+    }
+    .gas-co2 {
+      background: rgba(224, 242, 254, 0.85);
+      border: 1.5px solid #38bdf8;
+      color: #0369a1;
+    }
+    .gas-o2 {
+      background: rgba(220, 252, 231, 0.92);
+      border: 1.5px solid #22c55e;
+      color: #15803d;
+      animation: riseO2 2.4s ease-out forwards;
+    }
+
+    @keyframes floatGas {
+      0%, 100% { transform: translate(0, 0); }
+      50% { transform: translate(10px, -12px); }
+    }
+
+    @keyframes riseO2 {
+      0% { opacity: 0; transform: translate(-50%, 0) scale(0.6); }
+      20% { opacity: 1; transform: translate(-50%, -18px) scale(1.1); }
+      100% { opacity: 0; transform: translate(calc(-50% + var(--drift, 15px)), -120px) scale(1); }
+    }
+
+    /* Above-ground Plant Visual */
+    .plant-above {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transform-origin: bottom center;
+      transform: scale(var(--plant-scale)) rotate(var(--plant-tilt));
+      transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.45s ease;
+      margin-bottom: -4px;
+    }
+
+    .plant-emoji-main {
+      font-size: 4.1rem;
+      line-height: 1;
+      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.25));
+    }
+
+    .plant-stage-pill {
+      background: rgba(255, 255, 255, 0.92);
+      border: 2px solid #d8b4fe;
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: #3b0764;
+      margin-bottom: 4px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    }
+
+    .plant-scorched {
+      filter: sepia(0.75) saturate(2.1) hue-rotate(-22deg);
+    }
+
+    .plant-bloom-glow {
+      animation: bloomAura 2.2s ease-in-out infinite;
+    }
+    @keyframes bloomAura {
+      0%, 100% { filter: drop-shadow(0 0 14px #fde047) drop-shadow(0 0 28px #f472b6); }
+      50% { filter: drop-shadow(0 0 24px #fef08a) drop-shadow(0 0 42px #e879f9); }
+    }
+
+    /* Underground Cutaway Soil & Root Zone */
+    .soil-zone {
+      position: relative;
+      flex: 0.95;
+      min-height: 105px;
+      background: linear-gradient(180deg, #783f22 0%, #522814 45%, #32160a 100%);
+      border-top: 6px solid #4d7c0f;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      transition: background 0.5s ease, border-color 0.5s ease;
+    }
+
+    .soil-zone.soil-soggy {
+      background: linear-gradient(180deg, #334155 0%, #1e293b 55%, #0f172a 100%);
+      border-top-color: #38bdf8;
+      animation: soilWobble 0.45s ease-in-out;
+    }
+
+    @keyframes soilWobble {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    .soil-label {
+      position: absolute;
+      bottom: 6px;
+      left: 10px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: rgba(255, 237, 213, 0.75);
+      letter-spacing: 0.03em;
+    }
+
+    /* SVG Underground Root System */
+    .roots-svg {
+      width: 240px;
+      height: 92px;
+      overflow: visible;
+    }
+    .root-branch {
+      fill: none;
+      stroke: #fde68a;
+      stroke-linecap: round;
+      stroke-dasharray: 120;
+      stroke-dashoffset: 120;
+      transition: stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.4s ease;
+    }
+    .soil-soggy .root-branch {
+      stroke: #93c5fd;
+    }
+
+    /* ==========================================================================
+       6. TACTILE CONTROLS & DAY/NIGHT SKY LEVER
+       ========================================================================== */
+    .controls-deck {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .action-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    @media (min-width: 600px) {
+      .action-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .action-btn {
+      border: none;
+      border-radius: 20px;
+      padding: 10px 8px;
+      min-height: 62px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 0.92rem;
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease, opacity 0.2s ease;
+    }
+    .action-btn:active:not(:disabled) {
+      transform: translateY(4px) scale(0.97);
+    }
+    .action-btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .btn-water {
+      background: linear-gradient(180deg, #7dd3fc 0%, #0284c7 100%);
+      box-shadow: 0 5px 0 #0369a1, 0 8px 14px rgba(3, 105, 161, 0.3);
+      color: #ffffff;
+    }
+    .btn-sun {
+      background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+      box-shadow: 0 5px 0 #b45309, 0 8px 14px rgba(180, 83, 9, 0.3);
+      color: #451a03;
+    }
+    .btn-co2 {
+      background: linear-gradient(180deg, #c4b5fd 0%, #7c3aed 100%);
+      box-shadow: 0 5px 0 #5b21b6, 0 8px 14px rgba(91, 33, 182, 0.3);
+      color: #ffffff;
+    }
+    .btn-o2 {
+      background: linear-gradient(180deg, #86efac 0%, #16a34a 100%);
+      box-shadow: 0 5px 0 #15803d, 0 8px 14px rgba(21, 128, 61, 0.3);
+      color: #ffffff;
+    }
+
+    .btn-emoji {
+      font-size: 1.55rem;
+      line-height: 1;
+    }
+    .btn-sub {
+      font-size: 0.7rem;
+      opacity: 0.92;
+    }
+
+    .bottom-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .sky-toggle-btn {
+      flex: 1.3;
+      border: 3px solid #fde047;
+      border-radius: 18px;
+      padding: 10px 14px;
+      min-height: 48px;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 0.96rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: linear-gradient(90deg, #fef3c7, #fde68a);
+      color: #78350f;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      transition: all 0.3s ease;
+    }
+    body.is-night .sky-toggle-btn {
+      background: linear-gradient(90deg, #312e81, #4c1d95);
+      border-color: #a5b4fc;
+      color: #e0e7ff;
+    }
+    .sky-toggle-btn:active {
+      transform: scale(0.97);
+    }
+
+    .reset-step-btn {
+      flex: 0.9;
+      border: 2.5px solid #d8b4fe;
+      border-radius: 18px;
+      padding: 10px 12px;
+      min-height: 48px;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 0.9rem;
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.92);
+      color: #4c1d95;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+    }
+    .reset-step-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* ==========================================================================
+       7. FLOATING PARTICLES & JUNIOR BOTANIST BADGE OVERLAY
+       ========================================================================== */
+    .flying-token {
+      position: fixed;
+      pointer-events: none;
+      font-size: 2rem;
+      z-index: 40;
+      animation: flyToken 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes flyToken {
+      0% { opacity: 0; transform: translate(-50%, -20px) scale(0.5); }
+      25% { opacity: 1; transform: translate(-50%, 0) scale(1.2); }
+      100% { opacity: 0; transform: translate(-50%, 65px) scale(0.4); }
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(27, 10, 60, 0.72);
+      backdrop-filter: blur(6px);
+      z-index: 50;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .badge-card {
+      background: linear-gradient(180deg, #ffffff 0%, #fdf4ff 100%);
+      border: 4px solid #f59e0b;
+      border-radius: 28px;
+      max-width: 440px;
+      width: 100%;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+      animation: popIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.75); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .badge-summary-list {
+      background: #faf5ff;
+      border: 2px solid #e9d5ff;
+      border-radius: 18px;
+      padding: 12px;
+      margin: 12px 0 16px;
+      text-align: left;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #3b0764;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .next-quest-btn {
+      width: 100%;
+      border: none;
+      border-radius: 20px;
+      padding: 14px;
+      font-family: inherit;
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: #ffffff;
+      background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+      box-shadow: 0 5px 0 #15803d;
+      cursor: pointer;
+    }
+    .next-quest-btn:active {
+      transform: translateY(3px);
+    }
+  </style>
+</head>
+<body>
+  <!-- Cross-fade Night Sky Layer -->
+  <div id="night-sky-layer" aria-hidden="true"></div>
+
+  <!-- Celestial Orbs -->
+  <div id="sky-sun" class="celestial-orb" aria-hidden="true">☀️</div>
+  <div id="sky-moon" class="celestial-orb" aria-hidden="true">🌙</div>
+
+  <!-- Twinkling Stars Container -->
+  <div id="starfield" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- ======================================================================
+         HEADER: TITLE, BADGE COUNTER & AUDIO TOGGLE
+         ====================================================================== -->
+    <header class="top-bar">
+      <div class="pill-badge">
+        <span>🌿</span>
+        <span>Magic Botanical Garden</span>
+      </div>
+
+      <div class="top-controls">
+        <div class="pill-badge" title="Botanist Badges Earned">
+          <span>🏅</span>
+          <span>Badges: <span id="badge-count" style="color:#db2777;">0</span></span>
+        </div>
+        <button id="mute-btn" type="button" class="icon-btn" aria-label="Toggle sound">
+          🔊
+        </button>
+      </div>
+    </header>
+
+    <!-- ======================================================================
+         PLANT SPECIES ARCHETYPE SELECTOR
+         ====================================================================== -->
+    <nav class="plant-tabs" aria-label="Choose a plant species">
+      <button type="button" class="plant-tab active" data-plant="cactus">
+        <span class="plant-tab-emoji">🌵</span>
+        <span class="plant-tab-name">Desert Cactus</span>
+        <span class="plant-tab-tag">Dry &amp; Sunny</span>
+      </button>
+
+      <button type="button" class="plant-tab" data-plant="lotus">
+        <span class="plant-tab-emoji">🪷</span>
+        <span class="plant-tab-name">Glowing Lotus</span>
+        <span class="plant-tab-tag">Water Lover</span>
+      </button>
+
+      <button type="button" class="plant-tab" data-plant="moonflower">
+        <span class="plant-tab-emoji">🌸</span>
+        <span class="plant-tab-name">Moonflower</span>
+        <span class="plant-tab-tag">Night Bloomer</span>
+      </button>
+    </nav>
+
+    <!-- ======================================================================
+         FAIRY GUIDE & 3-STEP BOTANICAL RECIPE SCROLL
+         ====================================================================== -->
+    <section class="scroll-panel" aria-label="Fairy Recipe Scroll">
+      <div class="fairy-header">
+        <div class="fairy-avatar" role="img" aria-label="Garden Fairy">🧚‍♀️</div>
+        <div id="fairy-speech" class="fairy-speech">
+          Welcome, Junior Botanist! First, water the seed so its roots grow underground!
+        </div>
+      </div>
+
+      <div id="biology-fact" class="biology-fact-bar">
+        <span>🔬</span>
+        <span>Cactus Fact: Thick green stems store water so it only needs 1 drop!</span>
+      </div>
+
+      <!-- Ordered Biological Sequence: Step 1 -> Step 2 -> Step 3 -->
+      <div class="steps-grid">
+        <!-- STEP 1: Underground Germination & Roots -->
+        <div id="step-card-1" class="step-card step-active">
+          <div class="step-title">Step 1: Roots</div>
+          <div id="step-1-req" class="step-req">Soil Water: 1 💧</div>
+          <div id="step-1-slots" class="step-slots"></div>
+        </div>
+
+        <!-- STEP 2: Daytime Photosynthesis -->
+        <div id="step-card-2" class="step-card step-locked">
+          <div class="step-title">Step 2: Day Food</div>
+          <div id="step-2-req" class="step-req">☀️ Day: 3 ☀️ + 2 🫧</div>
+          <div id="step-2-slots" class="step-slots"></div>
+        </div>
+
+        <!-- STEP 3: Nighttime Cellular Respiration -->
+        <div id="step-card-3" class="step-card step-locked">
+          <div class="step-title">Step 3: Night Grow</div>
+          <div id="step-3-req" class="step-req">🌙 Night: 2 💨 O₂</div>
+          <div id="step-3-slots" class="step-slots"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         CUTAWAY ECOSYSTEM: SKY/AIR ZONE + UNDERGROUND ROOT ZONE
+         ====================================================================== -->
+    <section class="ecosystem-stage" aria-label="Plant Ecosystem Cutaway">
+      <!-- Above-Ground Sky & Air -->
+      <div class="air-zone" id="air-zone">
+        <!-- Live Energy & Time HUD -->
+        <div class="ecosystem-hud">
+          <div class="hud-chip">
+            <span id="time-icon">☀️</span>
+            <span id="time-label">DAYTIME</span>
+          </div>
+
+          <div class="hud-chip" title="Sugar Energy stored by Photosynthesis">
+            <span>🍬 Sugar:</span>
+            <div class="sugar-meter-bar">
+              <div id="sugar-fill" class="sugar-meter-fill"></div>
+            </div>
+            <span id="sugar-text">0%</span>
+          </div>
+        </div>
+
+        <!-- Floating CO2 and Rising O2 Gas Molecules -->
+        <div class="ambient-gas-layer" id="gas-layer" aria-hidden="true"></div>
+
+        <!-- Growing Plant Visual -->
+        <div id="plant-above" class="plant-above">
+          <span id="plant-stage-pill" class="plant-stage-pill">Dormant Seed</span>
+          <div id="plant-emoji-main" class="plant-emoji-main">🌰</div>
+        </div>
+      </div>
+
+      <!-- Underground Soil & Branching Root Network -->
+      <div id="soil-zone" class="soil-zone">
+        <svg class="roots-svg" viewBox="0 0 240 92" aria-label="Underground plant roots">
+          <!-- Central Taproot -->
+          <path id="root-main" class="root-branch" stroke-width="4.5" d="M120,0 Q118,35 120,78" />
+          <!-- Left Primary & Secondary Roots -->
+          <path id="root-l1" class="root-branch" stroke-width="3.5" d="M120,18 Q92,34 62,56" />
+          <path id="root-l2" class="root-branch" stroke-width="2.5" d="M88,36 Q74,56 54,76" />
+          <path id="root-l3" class="root-branch" stroke-width="3" d="M119,44 Q96,60 76,84" />
+          <!-- Right Primary & Secondary Roots -->
+          <path id="root-r1" class="root-branch" stroke-width="3.5" d="M120,22 Q148,38 178,58" />
+          <path id="root-r2" class="root-branch" stroke-width="2.5" d="M150,38 Q166,58 186,78" />
+          <path id="root-r3" class="root-branch" stroke-width="3" d="M120,48 Q144,64 166,85" />
+        </svg>
+        <span class="soil-label">UNDERGROUND ROOT ZONE (H₂O Absorption)</span>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         TACTILE SCIENCE CONTROLS & DAY/NIGHT SKY LEVER
+         ====================================================================== -->
+    <section class="controls-deck" aria-label="Botanical Controls">
+      <div class="action-grid">
+        <button id="btn-water" type="button" class="action-btn btn-water">
+          <span class="btn-emoji">💧</span>
+          <span>Water Roots</span>
+          <span class="btn-sub">Soil H₂O</span>
+        </button>
+
+        <button id="btn-sun" type="button" class="action-btn btn-sun">
+          <span class="btn-emoji">☀️</span>
+          <span>Sun-Ray</span>
+          <span class="btn-sub">Day Energy</span>
+        </button>
+
+        <button id="btn-co2" type="button" class="action-btn btn-co2">
+          <span class="btn-emoji">🫧</span>
+          <span>Add CO₂</span>
+          <span class="btn-sub">Air Gas</span>
+        </button>
+
+        <button id="btn-o2" type="button" class="action-btn btn-o2">
+          <span class="btn-emoji">💨</span>
+          <span>Add O₂</span>
+          <span class="btn-sub">Night Breath</span>
+        </button>
+      </div>
+
+      <div class="bottom-bar">
+        <button id="btn-sky-toggle" type="button" class="sky-toggle-btn">
+          <span id="sky-btn-icon">🌙</span>
+          <span id="sky-btn-text">Switch to Night Sky</span>
+        </button>
+
+        <button id="btn-reset-step" type="button" class="reset-step-btn">
+          🔄 Reset Step
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ========================================================================
+       JUNIOR BOTANIST CELEBRATION MODAL
+       ======================================================================== -->
+  <div id="badge-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="badge-title">
+    <div class="badge-card">
+      <div id="badge-bloom-emoji" style="font-size:4.2rem; line-height:1.1;">🌵🌺</div>
+      <h2 id="badge-title" style="margin:6px 0 4px; font-size:1.45rem; color:#4c1d95;">
+        Junior Botanist Badge Earned!
+      </h2>
+      <p id="badge-subtitle" style="margin:0; font-size:0.95rem; font-weight:700; color:#6b21a8;">
+        You mastered Photosynthesis &amp; Respiration!
+      </p>
+
+      <div id="badge-summary" class="badge-summary-list"></div>
+
+      <button id="btn-next-plant" type="button" class="next-quest-btn">
+        🌱 Grow Next Magical Plant!
+      </button>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       BOTANICAL SIMULATION & GAMEPLAY ENGINE
+       ======================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ----------------------------------------------------------------------
+         1. REAL-WORLD BOTANICAL ARCHETYPES
+         ---------------------------------------------------------------------- */
+      const PLANTS = {
+        cactus: {
+          id: 'cactus',
+          name: 'Desert Cactus',
+          seedEmoji: '🌰',
+          sproutEmoji: '🌱',
+          leafyEmoji: '🌵',
+          bloomEmoji: '🌵🌺',
+          fact: 'Cactus Fact: Thick stems store water, so its roots only need 1 drop!',
+          waterReq: 1,
+          sunReq: 3,
+          co2Req: 2,
+          o2Req: 2,
+          bloomSummary: [
+            '1. Underground roots drank 1 drop of water (H₂O).',
+            '2. Daytime leaves mixed 3 Sun-rays + 2 CO₂ to make Sugar & release O₂!',
+            '3. Nighttime 2 O₂ breaths turned stored Sugar into a desert blossom!'
+          ]
+        },
+        lotus: {
+          id: 'lotus',
+          name: 'Glowing Lotus',
+          seedEmoji: '🌰',
+          sproutEmoji: '🌱',
+          leafyEmoji: '🌿',
+          bloomEmoji: '🪷',
+          fact: 'Lotus Fact: Aquatic roots love plenty of water (3 drops) before floating leaves catch the sun!',
+          waterReq: 3,
+          sunReq: 2,
+          co2Req: 2,
+          o2Req: 2,
+          bloomSummary: [
+            '1. Aquatic roots drank 3 drops of pond water (H₂O).',
+            '2. Daytime lily pads mixed 2 Sun-rays + 2 CO₂ to make Sugar & O₂!',
+            '3. Nighttime 2 O₂ breaths powered a radiant glowing Lotus bloom!'
+          ]
+        },
+        moonflower: {
+          id: 'moonflower',
+          name: 'Moonflower',
+          seedEmoji: '🌰',
+          sproutEmoji: '🌱',
+          leafyEmoji: '🌿',
+          bloomEmoji: '🌸✨',
+          fact: 'Moonflower Fact: Stores lots of daytime sugar (3 Sun + 3 CO₂) so its petals burst open at Night!',
+          waterReq: 2,
+          sunReq: 3,
+          co2Req: 3,
+          o2Req: 3,
+          bloomSummary: [
+            '1. Soil roots drank 2 drops of water (H₂O).',
+            '2. Daytime leaves mixed 3 Sun-rays + 3 CO₂ for extra Sugar energy!',
+            '3. Under the Night stars, 3 O₂ breaths opened the Moonflower!'
+          ]
+        }
+      };
+
+      const PLANT_ORDER = ['cactus', 'lotus', 'moonflower'];
+
+      /* ----------------------------------------------------------------------
+         2. GAME STATE
+         ---------------------------------------------------------------------- */
+      const state = {
+        plantKey: 'cactus',
+        step: 1, // 1 = Roots (Water), 2 = Day Photosynthesis (Sun + CO2), 3 = Night Respiration (O2), 4 = Bloomed
+        timeOfDay: 'day', // 'day' | 'night'
+        waterGiven: 0,
+        sunGiven: 0,
+        co2Given: 0,
+        o2Given: 0,
+        sugarPercent: 0,
+        badgesEarned: 0,
+        isSoggy: false,
+        isScorched: false,
+        muted: false
+      };
+
+      /* ----------------------------------------------------------------------
+         3. DOM REFERENCES
+         ---------------------------------------------------------------------- */
+      const el = {
+        starfield: document.getElementById('starfield'),
+        badgeCount: document.getElementById('badge-count'),
+        muteBtn: document.getElementById('mute-btn'),
+        plantTabs: document.querySelectorAll('.plant-tab'),
+        fairySpeech: document.getElementById('fairy-speech'),
+        biologyFact: document.getElementById('biology-fact'),
+        stepCards: [
+          null,
+          document.getElementById('step-card-1'),
+          document.getElementById('step-card-2'),
+          document.getElementById('step-card-3')
+        ],
+        step1Req: document.getElementById('step-1-req'),
+        step2Req: document.getElementById('step-2-req'),
+        step3Req: document.getElementById('step-3-req'),
+        step1Slots: document.getElementById('step-1-slots'),
+        step2Slots: document.getElementById('step-2-slots'),
+        step3Slots: document.getElementById('step-3-slots'),
+        timeIcon: document.getElementById('time-icon'),
+        timeLabel: document.getElementById('time-label'),
+        sugarFill: document.getElementById('sugar-fill'),
+        sugarText: document.getElementById('sugar-text'),
+        gasLayer: document.getElementById('gas-layer'),
+        plantAbove: document.getElementById('plant-above'),
+        plantStagePill: document.getElementById('plant-stage-pill'),
+        plantEmojiMain: document.getElementById('plant-emoji-main'),
+        soilZone: document.getElementById('soil-zone'),
+        roots: [
+          document.getElementById('root-main'),
+          document.getElementById('root-l1'),
+          document.getElementById('root-r1'),
+          document.getElementById('root-l2'),
+          document.getElementById('root-r2'),
+          document.getElementById('root-l3'),
+          document.getElementById('root-r3')
+        ],
+        btnWater: document.getElementById('btn-water'),
+        btnSun: document.getElementById('btn-sun'),
+        btnCo2: document.getElementById('btn-co2'),
+        btnO2: document.getElementById('btn-o2'),
+        btnSkyToggle: document.getElementById('btn-sky-toggle'),
+        skyBtnIcon: document.getElementById('sky-btn-icon'),
+        skyBtnText: document.getElementById('sky-btn-text'),
+        btnResetStep: document.getElementById('btn-reset-step'),
+        badgeModal: document.getElementById('badge-modal'),
+        badgeBloomEmoji: document.getElementById('badge-bloom-emoji'),
+        badgeSummary: document.getElementById('badge-summary'),
+        btnNextPlant: document.getElementById('btn-next-plant')
+      };
+
+      /* ----------------------------------------------------------------------
+         4. GENTLE WEB AUDIO SYNTHESIZER
+         ---------------------------------------------------------------------- */
+      let audioCtx = null;
+
+      function getAudioContext() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playTone(freq, type, duration, delay = 0, gainPeak = 0.14) {
+        if (state.muted) return;
+        try {
+          const ctx = getAudioContext();
+          if (!ctx) return;
+          const now = ctx.currentTime + delay;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (e) {}
+      }
+
+      const sfx = {
+        water: () => {
+          playTone(340, 'sine', 0.22, 0, 0.16);
+          playTone(460, 'sine', 0.2, 0.06, 0.12);
+        },
+        sun: () => {
+          playTone(587.33, 'triangle', 0.3, 0, 0.14);
+          playTone(880, 'sine', 0.28, 0.05, 0.09);
+        },
+        gas: () => {
+          playTone(440, 'sine', 0.25, 0, 0.12);
+          playTone(554.37, 'sine', 0.25, 0.06, 0.1);
+        },
+        skySwitch: (toNight) => {
+          if (toNight) {
+            playTone(523.25, 'sine', 0.35, 0, 0.12);
+            playTone(392.0, 'sine', 0.45, 0.12, 0.12);
+          } else {
+            playTone(392.0, 'sine', 0.3, 0, 0.12);
+            playTone(587.33, 'sine', 0.4, 0.12, 0.12);
+          }
+        },
+        stepComplete: () => {
+          playTone(523.25, 'sine', 0.28, 0, 0.14);
+          playTone(659.25, 'sine', 0.28, 0.08, 0.14);
+          playTone(783.99, 'sine', 0.4, 0.16, 0.15);
+        },
+        oops: () => {
+          playTone(310, 'triangle', 0.28, 0, 0.12);
+          playTone(245, 'triangle', 0.4, 0.14, 0.12);
+        },
+        bloom: () => {
+          [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((n, i) => {
+            playTone(n, 'sine', 0.6, i * 0.08, 0.15);
+            playTone(n * 1.5, 'triangle', 0.35, i * 0.08 + 0.03, 0.05);
+          });
+        }
+      };
+
+      /* ----------------------------------------------------------------------
+         5. AMBIENT VISUALS & GAS PARTICLE EFFECTS
+         ---------------------------------------------------------------------- */
+      function initStarfieldAndCO2() {
+        // Twinkling night stars
+        const starFrag = document.createDocumentFragment();
+        for (let i = 0; i < 32; i++) {
+          const s = document.createElement('div');
+          s.className = 'star';
+          const sz = (Math.random() * 3.5 + 2).toFixed(1);
+          s.style.width = `${sz}px`;
+          s.style.height = `${sz}px`;
+          s.style.left = `${Math.random() * 100}%`;
+          s.style.top = `${Math.random() * 65}%`;
+          s.style.setProperty('--duration', `${(Math.random() * 2.5 + 2).toFixed(2)}s`);
+          s.style.setProperty('--delay', `${(Math.random() * 3).toFixed(2)}s`);
+          starFrag.appendChild(s);
+        }
+        el.starfield.appendChild(starFrag);
+
+        // Ambient floating CO2 molecule badges in the air
+        const positions = [
+          { left: '14%', top: '34%', delay: '0s' },
+          { left: '76%', top: '38%', delay: '1.4s' },
+          { left: '24%', top: '62%', delay: '2.6s' },
+          { left: '70%', top: '64%', delay: '0.8s' }
+        ];
+        positions.forEach((pos) => {
+          const b = document.createElement('div');
+          b.className = 'gas-bubble gas-co2';
+          b.textContent = '🫧 CO₂';
+          b.style.left = pos.left;
+          b.style.top = pos.top;
+          b.style.animationDelay = pos.delay;
+          el.gasLayer.appendChild(b);
+        });
+      }
+
+      function spawnFlyingToken(emoji, targetEl) {
+        const rect = targetEl.getBoundingClientRect();
+        const tok = document.createElement('div');
+        tok.className = 'flying-token';
+        tok.textContent = emoji;
+        tok.style.left = `${rect.left + rect.width / 2 + (Math.random() - 0.5) * 30}px`;
+        tok.style.top = `${rect.top - 10}px`;
+        document.body.appendChild(tok);
+        setTimeout(() => tok.remove(), 820);
+      }
+
+      function releaseOxygenBubble() {
+        const plantRect = el.plantAbove.getBoundingClientRect();
+        const stageRect = el.gasLayer.getBoundingClientRect();
+        const o2 = document.createElement('div');
+        o2.className = 'gas-bubble gas-o2';
+        o2.textContent = '💨 O₂';
+        o2.style.left = `${plantRect.left - stageRect.left + plantRect.width / 2}px`;
+        o2.style.top = `${plantRect.top - stageRect.top + 18}px`;
+        o2.style.setProperty('--drift', `${(Math.random() - 0.5) * 70}px`);
+        el.gasLayer.appendChild(o2);
+        setTimeout(() => o2.remove(), 2450);
+      }
+
+      /* ----------------------------------------------------------------------
+         6. GAMEPLAY & BIOLOGICAL SEQUENCING LOGIC
+         ---------------------------------------------------------------------- */
+      function selectPlant(plantKey) {
+        state.plantKey = plantKey;
+        state.step = 1;
+        state.timeOfDay = 'day';
+        state.waterGiven = 0;
+        state.sunGiven = 0;
+        state.co2Given = 0;
+        state.o2Given = 0;
+        state.sugarPercent = 0;
+        state.isSoggy = false;
+        state.isScorched = false;
+
+        el.plantTabs.forEach((tab) => {
+          tab.classList.toggle('active', tab.dataset.plant === plantKey);
+        });
+
+        const plant = PLANTS[plantKey];
+        el.biologyFact.innerHTML = `<span>🔬</span><span>${plant.fact}</span>`;
+        el.fairySpeech.textContent = `Step 1: Give the ${plant.name} seed exactly ${plant.waterReq} 💧 water so its roots grow underground!`;
+        updateUI();
+      }
+
+      function resetCurrentStep() {
+        state.isSoggy = false;
+        state.isScorched = false;
+        const plant = PLANTS[state.plantKey];
+
+        if (state.step === 1) {
+          state.waterGiven = 0;
+          el.fairySpeech.textContent = `Fresh soil! Give the seed ${plant.waterReq} 💧 water to grow roots.`;
+        } else if (state.step === 2) {
+          state.sunGiven = 0;
+          state.co2Given = 0;
+          state.sugarPercent = 0;
+          el.fairySpeech.textContent = `Step 2 reset! In DAYTIME ☀️, mix ${plant.sunReq} ☀️ + ${plant.co2Req} 🫧 CO₂ to make sugar!`;
+        } else if (state.step === 3) {
+          state.o2Given = 0;
+          el.fairySpeech.textContent = `Step 3 reset! Switch to NIGHT 🌙 and give ${plant.o2Req} 💨 O₂ so the plant can grow & bloom!`;
+        } else {
+          selectPlant(state.plantKey);
+          return;
+        }
+        sfx.water();
+        updateUI();
+      }
+
+      function handleSkyToggle() {
+        state.timeOfDay = state.timeOfDay === 'day' ? 'night' : 'day';
+        sfx.skySwitch(state.timeOfDay === 'night');
+
+        const plant = PLANTS[state.plantKey];
+        if (state.step === 2 && state.timeOfDay === 'night') {
+          el.fairySpeech.textContent = `It’s dark! Leaves need DAYTIME ☀️ sunlight for Photosynthesis. Flip back to Day!`;
+        } else if (state.step === 2 && state.timeOfDay === 'day') {
+          el.fairySpeech.textContent = `Yay, sunny Day! Mix ${plant.sunReq} ☀️ + ${plant.co2Req} 🫧 CO₂ to make sugar energy!`;
+        } else if (state.step === 3 && state.timeOfDay === 'night') {
+          el.fairySpeech.textContent = `Starry Night! Now give ${plant.o2Req} 💨 O₂ breaths so the plant uses its sugar to bloom!`;
+        } else if (state.step === 3 && state.timeOfDay === 'day') {
+          el.fairySpeech.textContent = `Switch to NIGHT SKY 🌙 so your plant can rest and use O₂ to bloom!`;
+        }
+        updateUI();
+      }
+
+      function handleWater() {
+        const plant = PLANTS[state.plantKey];
+        if (state.step > 1) {
+          sfx.oops();
+          el.fairySpeech.textContent = `Roots already drank enough water! Follow the glowing yellow step on the scroll.`;
+          return;
+        }
+
+        state.waterGiven += 1;
+        spawnFlyingToken('💧', el.soilZone);
+        sfx.water();
+
+        if (state.waterGiven > plant.waterReq) {
+          state.isSoggy = true;
+          sfx.oops();
+          el.fairySpeech.textContent = `Splash! Too soggy—roots need air pockets in the soil too! Tap "Reset Step".`;
+        } else if (state.waterGiven === plant.waterReq) {
+          state.isSoggy = false;
+          state.step = 2;
+          sfx.stepComplete();
+          el.fairySpeech.textContent = `Roots grew! Now Step 2 (Photosynthesis): In DAYTIME ☀️, give ${plant.sunReq} ☀️ and ${plant.co2Req} 🫧 CO₂!`;
+        } else {
+          el.fairySpeech.textContent = `Slurp! Roots are growing! Add ${plant.waterReq - state.waterGiven} more 💧.`;
+        }
+        updateUI();
+      }
+
+      function handleSun() {
+        const plant = PLANTS[state.plantKey];
+
+        // Biological Sequence Check 1: Must have roots first!
+        if (state.step === 1) {
+          sfx.oops();
+          el.fairySpeech.textContent = `Wait! Seeds need Water (Step 1) to grow roots before leaves can catch the sun!`;
+          return;
+        }
+        // Biological Sequence Check 2: Cannot photosynthesize in Step 3
+        if (state.step === 3) {
+          sfx.oops();
+          el.fairySpeech.textContent = `Sugar is already stored! Switch to NIGHT 🌙 and give 💨 O₂ in Step 3.`;
+          return;
+        }
+        // Time of Day Check: Must be Daytime!
+        if (state.timeOfDay !== 'day') {
+          sfx.oops();
+          el.fairySpeech.textContent = `It is Nighttime! Tap "Switch to Day Sky" ☀️ so leaves can catch sunlight.`;
+          return;
+        }
+
+        state.sunGiven += 1;
+        spawnFlyingToken('☀️', el.plantAbove);
+        sfx.sun();
+
+        if (state.sunGiven > plant.sunReq) {
+          state.isScorched = true;
+          sfx.oops();
+          el.fairySpeech.textContent = `Ouch, too hot! Even sun-loving leaves can scorch. Tap "Reset Step".`;
+        } else {
+          checkPhotosynthesisProgress();
+        }
+        updateUI();
+      }
+
+      function handleCO2() {
+        const plant = PLANTS[state.plantKey];
+
+        if (state.step === 1) {
+          sfx.oops();
+          el.fairySpeech.textContent = `Grow roots with Water 💧 in Step 1 before leaves can breathe in CO₂!`;
+          return;
+        }
+        if (state.step === 3) {
+          sfx.oops();
+          el.fairySpeech.textContent = `Photosynthesis is done! At Night 🌙, plants breathe in 💨 O₂ (Step 3).`;
+          return;
+        }
+        if (state.timeOfDay !== 'day') {
+          sfx.oops();
+          el.fairySpeech.textContent = `Leaves need DAYTIME ☀️ light to turn CO₂ into sugar! Switch to Day Sky.`;
+          return;
+        }
+
+        state.co2Given += 1;
+        spawnFlyingToken('🫧', el.plantAbove);
+        sfx.gas();
+
+        if (state.co2Given > plant.co2Req) {
+          state.isScorched = true;
+          sfx.oops();
+          el.fairySpeech.textContent = `Too much CO₂! Tap "Reset Step" to balance the recipe.`;
+        } else {
+          checkPhotosynthesisProgress();
+        }
+        updateUI();
+      }
+
+      function checkPhotosynthesisProgress() {
+        const plant = PLANTS[state.plantKey];
+        const totalNeeded = plant.sunReq + plant.co2Req;
+        const currentTotal = state.sunGiven + state.co2Given;
+        state.sugarPercent = Math.round((currentTotal / totalNeeded) * 100);
+
+        // Whenever both Sun and CO2 are present, release fresh Oxygen (O2)!
+        if (state.sunGiven > 0 && state.co2Given > 0) {
+          releaseOxygenBubble();
+        }
+
+        if (state.sunGiven === plant.sunReq && state.co2Given === plant.co2Req) {
+          state.step = 3;
+          sfx.stepComplete();
+          releaseOxygenBubble();
+          el.fairySpeech.textContent = `Sugar 100% full & fresh O₂ released! Now Step 3: Switch to NIGHT 🌙 and give ${plant.o2Req} 💨 O₂!`;
+        } else {
+          const sunLeft = plant.sunReq - state.sunGiven;
+          const co2Left = plant.co2Req - state.co2Given;
+          el.fairySpeech.textContent = `Photosynthesis working! Need ${sunLeft} ☀️ and ${co2Left} 🫧 CO₂ more.`;
+        }
+      }
+
+      function handleO2() {
+        const plant = PLANTS[state.plantKey];
+
+        if (state.step < 3) {
+          sfx.oops();
+          el.fairySpeech.textContent = `No sugar stored yet! Complete Step 1 (Roots) and Step 2 (Day Sun + CO₂) first!`;
+          return;
+        }
+        if (state.timeOfDay !== 'night') {
+          sfx.oops();
+          el.fairySpeech.textContent = `Flip the lever to NIGHT SKY 🌙 so your plant can use O₂ + Sugar to bloom!`;
+          return;
+        }
+
+        state.o2Given += 1;
+        spawnFlyingToken('💨', el.plantAbove);
+        sfx.gas();
+
+        if (state.o2Given > plant.o2Req) {
+          sfx.oops();
+          el.fairySpeech.textContent = `Too many O₂ breaths! Tap "Reset Step" and count ${plant.o2Req} 💨 O₂.`;
+        } else if (state.o2Given === plant.o2Req) {
+          state.step = 4;
+          state.badgesEarned += 1;
+          sfx.bloom();
+          el.fairySpeech.textContent = `MAGICAL BLOOM! Your ${plant.name} turned Sugar + O₂ into a radiant flower!`;
+          setTimeout(openBadgeModal, 850);
+        } else {
+          el.fairySpeech.textContent = `Cellular respiration in action! Add ${plant.o2Req - state.o2Given} more 💨 O₂.`;
+        }
+        updateUI();
+      }
+
+      /* ----------------------------------------------------------------------
+         7. UI & VISUAL STATE SYNCHRONISATION
+         ---------------------------------------------------------------------- */
+      function renderSlotDots(container, items) {
+        container.innerHTML = '';
+        items.forEach((item) => {
+          const dot = document.createElement('span');
+          dot.className = 'slot-dot';
+          if (item.overflow) dot.classList.add('overflow');
+          else if (item.filled) dot.classList.add('filled');
+          dot.textContent = item.emoji;
+          container.appendChild(dot);
+        });
+      }
+
+      function updateUI() {
+        const plant = PLANTS[state.plantKey];
+        const isNight = state.timeOfDay === 'night';
+
+        // Day/Night Body Class & HUD
+        document.body.classList.toggle('is-night', isNight);
+        el.timeIcon.textContent = isNight ? '🌙' : '☀️';
+        el.timeLabel.textContent = isNight ? 'NIGHTTIME' : 'DAYTIME';
+        el.skyBtnIcon.textContent = isNight ? '☀️' : '🌙';
+        el.skyBtnText.textContent = isNight ? 'Switch to Day Sky' : 'Switch to Night Sky';
+        el.badgeCount.textContent = state.badgesEarned;
+
+        // Sugar Energy Bar
+        el.sugarFill.style.width = `${state.sugarPercent}%`;
+        el.sugarText.textContent = `${state.sugarPercent}%`;
+
+        // Step Cards Styling & Requirements
+        el.step1Req.textContent = `Soil Water: ${plant.waterReq} 💧`;
+        el.step2Req.textContent = `☀️ Day: ${plant.sunReq} ☀️ + ${plant.co2Req} 🫧`;
+        el.step3Req.textContent = `🌙 Night: ${plant.o2Req} 💨 O₂`;
+
+        for (let s = 1; s <= 3; s++) {
+          const card = el.stepCards[s];
+          card.classList.remove('step-locked', 'step-active', 'step-done');
+          if (state.step > s) card.classList.add('step-done');
+          else if (state.step === s) card.classList.add('step-active');
+          else card.classList.add('step-locked');
+        }
+
+        // Render Step 1 Water Slots
+        const s1Dots = [];
+        for (let i = 1; i <= Math.max(plant.waterReq, state.waterGiven); i++) {
+          s1Dots.push({
+            emoji: i > plant.waterReq ? '💦' : '💧',
+            filled: i <= state.waterGiven,
+            overflow: i > plant.waterReq
+          });
+        }
+        renderSlotDots(el.step1Slots, s1Dots);
+
+        // Render Step 2 Sun + CO2 Slots
+        const s2Dots = [];
+        for (let i = 1; i <= Math.max(plant.sunReq, state.sunGiven); i++) {
+          s2Dots.push({
+            emoji: i > plant.sunReq ? '🔥' : '☀️',
+            filled: i <= state.sunGiven,
+            overflow: i > plant.sunReq
+          });
+        }
+        for (let j = 1; j <= Math.max(plant.co2Req, state.co2Given); j++) {
+          s2Dots.push({
+            emoji: j > plant.co2Req ? '⚠️' : '🫧',
+            filled: j <= state.co2Given,
+            overflow: j > plant.co2Req
+          });
+        }
+        renderSlotDots(el.step2Slots, s2Dots);
+
+        // Render Step 3 O2 Slots
+        const s3Dots = [];
+        for (let k = 1; k <= Math.max(plant.o2Req, state.o2Given); k++) {
+          s3Dots.push({
+            emoji: k > plant.o2Req ? '⚠️' : '💨',
+            filled: k <= state.o2Given,
+            overflow: k > plant.o2Req
+          });
+        }
+        renderSlotDots(el.step3Slots, s3Dots);
+
+        // Underground Root SVG Growth & Soggy State
+        el.soilZone.classList.toggle('soil-soggy', state.isSoggy);
+        const waterRatio = Math.min(1, state.waterGiven / plant.waterReq);
+        el.roots.forEach((path, idx) => {
+          const threshold = idx / el.roots.length;
+          const visible = waterRatio > threshold;
+          path.style.strokeDashoffset = visible ? '0' : '120';
+        });
+
+        // Above-Ground Plant Stage & Visual Transformation
+        el.plantAbove.classList.remove('plant-scorched', 'plant-bloom-glow');
+        if (state.isScorched) {
+          el.plantAbove.classList.add('plant-scorched');
+          document.documentElement.style.setProperty('--plant-tilt', '18deg');
+        } else {
+          document.documentElement.style.setProperty('--plant-tilt', '0deg');
+        }
+
+        if (state.step === 1) {
+          el.plantEmojiMain.textContent = state.waterGiven > 0 ? plant.sproutEmoji : plant.seedEmoji;
+          el.plantStagePill.textContent = state.waterGiven > 0 ? 'Germinating Seed' : 'Dormant Seed';
+          document.documentElement.style.setProperty('--plant-scale', '1');
+        } else if (state.step === 2) {
+          el.plantEmojiMain.textContent = state.sugarPercent >= 50 ? plant.leafyEmoji : plant.sproutEmoji;
+          el.plantStagePill.textContent = 'Making Sugar (Photosynthesis)';
+          const scale = (1.08 + (state.sugarPercent / 100) * 0.22).toFixed(2);
+          document.documentElement.style.setProperty('--plant-scale', scale);
+        } else if (state.step === 3) {
+          el.plantEmojiMain.textContent = plant.leafyEmoji;
+          el.plantStagePill.textContent = 'Sugar Ready! Needs Night O₂';
+          const scale = (1.3 + (state.o2Given / plant.o2Req) * 0.18).toFixed(2);
+          document.documentElement.style.setProperty('--plant-scale', scale);
+        } else {
+          el.plantEmojiMain.textContent = plant.bloomEmoji;
+          el.plantStagePill.textContent = 'Radiant Full Bloom!';
+          el.plantAbove.classList.add('plant-bloom-glow');
+          document.documentElement.style.setProperty('--plant-scale', '1.52');
+        }
+      }
+
+      function openBadgeModal() {
+        const plant = PLANTS[state.plantKey];
+        el.badgeBloomEmoji.textContent = plant.bloomEmoji;
+        el.badgeSummary.innerHTML = plant.bloomSummary.map((line) => `<div>✅ ${line}</div>`).join('');
+        el.badgeModal.classList.add('open');
+      }
+
+      /* ----------------------------------------------------------------------
+         8. EVENT LISTENERS & INITIALISATION
+         ---------------------------------------------------------------------- */
+      el.plantTabs.forEach((tab) => {
+        tab.addEventListener('click', () => selectPlant(tab.dataset.plant));
+      });
+
+      el.btnWater.addEventListener('click', handleWater);
+      el.btnSun.addEventListener('click', handleSun);
+      el.btnCo2.addEventListener('click', handleCO2);
+      el.btnO2.addEventListener('click', handleO2);
+      el.btnSkyToggle.addEventListener('click', handleSkyToggle);
+      el.btnResetStep.addEventListener('click', resetCurrentStep);
+
+      el.muteBtn.addEventListener('click', () => {
+        state.muted = !state.muted;
+        el.muteBtn.textContent = state.muted ? '🔇' : '🔊';
+      });
+
+      el.btnNextPlant.addEventListener('click', () => {
+        el.badgeModal.classList.remove('open');
+        const nextIdx = (PLANT_ORDER.indexOf(state.plantKey) + 1) % PLANT_ORDER.length;
+        selectPlant(PLANT_ORDER[nextIdx]);
+      });
+
+      window.addEventListener('load', () => {
+        initStarfieldAndCO2();
+        selectPlant('cactus');
+      });
+    })();
+  </script>
+</body>
+</html>

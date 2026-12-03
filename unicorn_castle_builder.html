@@ -1,0 +1,1842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Unicorn Castle Builder</title>
+    <!-- Friendly, rounded Google Font suitable for 6-year-olds -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-top: #ffd6e8;
+            --bg-mid: #e6c6ff;
+            --bg-bot: #c3b1ff;
+            --card-bg: rgba(255, 255, 255, 0.88);
+            --primary-pink: #ff66b2;
+            --primary-purple: #9b5de5;
+            --text-dark: #4a2565;
+            --gold: #ffd166;
+            --mint: #52e3b4;
+            --cell-bg: rgba(255, 255, 255, 0.58);
+            --cell-border: rgba(177, 133, 219, 0.55);
+            --frame-bg: rgba(255, 255, 255, 0.68);
+        }
+
+        body.night-mode {
+            --bg-top: #1d1135;
+            --bg-mid: #321b5c;
+            --bg-bot: #4b247a;
+            --card-bg: rgba(34, 20, 62, 0.9);
+            --text-dark: #f7ebff;
+            --cell-bg: rgba(45, 26, 82, 0.65);
+            --cell-border: rgba(186, 135, 255, 0.45);
+            --frame-bg: rgba(28, 16, 54, 0.78);
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Fredoka', cursive, sans-serif;
+            color: var(--text-dark);
+            background: linear-gradient(160deg, var(--bg-top) 0%, var(--bg-mid) 50%, var(--bg-bot) 100%);
+            height: 100dvh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            position: relative;
+            transition: background 0.6s ease, color 0.4s ease;
+        }
+
+        /* --- Atmospheric Background Elements --- */
+        .sky-decor {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 0;
+        }
+
+        .star {
+            position: absolute;
+            color: #fff;
+            opacity: 0.8;
+            animation: twinkle var(--dur, 3s) infinite ease-in-out;
+            text-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
+        }
+
+        @keyframes twinkle {
+            0%, 100% { transform: scale(0.8); opacity: 0.4; }
+            50% { transform: scale(1.25); opacity: 1; }
+        }
+
+        .cloud {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.52);
+            border-radius: 50px;
+            filter: blur(2px);
+            animation: floatCloud linear infinite;
+            transition: opacity 0.6s ease;
+        }
+
+        body.night-mode .cloud {
+            opacity: 0.14;
+        }
+
+        .cloud::before, .cloud::after {
+            content: '';
+            position: absolute;
+            background: inherit;
+            border-radius: 50%;
+        }
+
+        .cloud::before {
+            width: 50%;
+            height: 140%;
+            top: -50%;
+            left: 15%;
+        }
+
+        .cloud::after {
+            width: 35%;
+            height: 110%;
+            top: -35%;
+            right: 18%;
+        }
+
+        @keyframes floatCloud {
+            from { transform: translateX(-200px); }
+            to { transform: translateX(calc(100vw + 200px)); }
+        }
+
+        /* --- Header Bar --- */
+        header {
+            width: 100%;
+            max-width: 1040px;
+            padding: 8px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            z-index: 10;
+        }
+
+        .title-badge {
+            background: var(--card-bg);
+            padding: 6px 14px;
+            border-radius: 26px;
+            box-shadow: 0 4px 15px rgba(155, 93, 229, 0.2);
+            border: 2.5px solid rgba(255, 255, 255, 0.85);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .title-badge h1 {
+            font-size: clamp(1rem, 2.5vw, 1.35rem);
+            background: linear-gradient(90deg, #ff5ca8, #9b5de5);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 0.4px;
+            white-space: nowrap;
+        }
+
+        body.night-mode .title-badge h1 {
+            background: linear-gradient(90deg, #ff99cc, #c792ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Quest Map Track in Header */
+        .quest-track {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--card-bg);
+            padding: 5px 12px;
+            border-radius: 24px;
+            border: 2.5px solid rgba(255, 255, 255, 0.85);
+            box-shadow: 0 4px 12px rgba(155, 93, 229, 0.15);
+        }
+
+        .quest-node {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 2px solid #d4b2f8;
+            background: rgba(235, 217, 252, 0.6);
+            color: var(--text-dark);
+            font-weight: 700;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .quest-node:hover {
+            transform: scale(1.12);
+        }
+
+        .quest-node.active {
+            background: linear-gradient(135deg, #ff66b2, #9b5de5);
+            color: #fff;
+            border-color: #fff;
+            transform: scale(1.15);
+            box-shadow: 0 0 10px rgba(255, 102, 178, 0.6);
+        }
+
+        .quest-node.completed {
+            background: #ffd166;
+            color: #7c4d00;
+            border-color: #fff;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .gem-badge {
+            background: #fff9db;
+            border: 2.5px solid var(--gold);
+            padding: 5px 12px;
+            border-radius: 22px;
+            font-weight: 700;
+            font-size: clamp(0.85rem, 2vw, 1.05rem);
+            color: #9c6615;
+            box-shadow: 0 4px 10px rgba(255, 209, 102, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            white-space: nowrap;
+        }
+
+        .icon-btn {
+            background: var(--card-bg);
+            border: 2.5px solid rgba(255, 255, 255, 0.85);
+            border-radius: 50%;
+            width: 38px;
+            height: 38px;
+            font-size: 1.15rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(155, 93, 229, 0.2);
+            transition: transform 0.15s, background 0.2s;
+            color: var(--text-dark);
+        }
+
+        .icon-btn:hover {
+            transform: scale(1.08);
+        }
+
+        .icon-btn:active {
+            transform: scale(0.94);
+        }
+
+        .icon-btn.active-toggle {
+            background: linear-gradient(135deg, #ff7eb9, #9b5de5);
+            color: #fff;
+            border-color: #fff;
+        }
+
+        /* --- Main Play Area --- */
+        main {
+            flex: 1;
+            width: 100%;
+            max-width: 1040px;
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: center;
+            gap: clamp(14px, 3.5vw, 36px);
+            padding: 4px 16px;
+            z-index: 10;
+            min-height: 0;
+        }
+
+        /* --- Unicorn & Blueprint Checklist Panel --- */
+        .unicorn-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 340px;
+            max-width: 42%;
+            gap: 10px;
+        }
+
+        .speech-bubble {
+            background: var(--card-bg);
+            border: 3.5px solid #f3c6ff;
+            border-radius: 24px;
+            padding: 12px 16px;
+            text-align: center;
+            position: relative;
+            box-shadow: 0 8px 25px rgba(155, 93, 229, 0.18);
+            width: 100%;
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.4s;
+        }
+
+        .quest-tag {
+            display: inline-block;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            background: rgba(155, 93, 229, 0.15);
+            color: var(--primary-purple);
+            padding: 2px 10px;
+            border-radius: 12px;
+            margin-bottom: 4px;
+        }
+
+        body.night-mode .quest-tag {
+            background: rgba(255, 133, 192, 0.2);
+            color: #ff99cc;
+        }
+
+        .speech-bubble h2 {
+            font-size: clamp(1.05rem, 2.2vw, 1.35rem);
+            line-height: 1.25;
+            color: var(--text-dark);
+        }
+
+        .target-highlight {
+            display: inline-block;
+            background: linear-gradient(135deg, #ff66b2, #9b5de5);
+            color: #fff;
+            padding: 1px 10px;
+            border-radius: 14px;
+            font-size: 1.1em;
+            margin: 0 2px;
+            box-shadow: 0 3px 8px rgba(255, 102, 178, 0.4);
+        }
+
+        .unicorn-stage {
+            position: relative;
+            width: clamp(90px, 14vw, 130px);
+            height: clamp(90px, 14vw, 130px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .unicorn-aura {
+            position: absolute;
+            width: 92%;
+            height: 92%;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,255,255,0.9) 0%, rgba(255,182,230,0.4) 60%, transparent 75%);
+            animation: pulseAura 2.5s infinite ease-in-out;
+        }
+
+        @keyframes pulseAura {
+            0%, 100% { transform: scale(0.95); opacity: 0.8; }
+            50% { transform: scale(1.12); opacity: 1; }
+        }
+
+        .unicorn-avatar {
+            font-size: clamp(4rem, 9vw, 6rem);
+            z-index: 2;
+            cursor: pointer;
+            filter: drop-shadow(0 8px 12px rgba(123, 44, 191, 0.25));
+            animation: idleFloat 3s ease-in-out infinite;
+            transform-origin: bottom center;
+        }
+
+        @keyframes idleFloat {
+            0%, 100% { transform: translateY(0) rotate(-2deg); }
+            50% { transform: translateY(-7px) rotate(2deg); }
+        }
+
+        .unicorn-avatar.cheer {
+            animation: cheerJump 0.55s cubic-bezier(0.28, 0.84, 0.42, 1) infinite;
+        }
+
+        @keyframes cheerJump {
+            0%, 100% { transform: translateY(0) scale(1, 1); }
+            30% { transform: translateY(-20px) scale(0.95, 1.08) rotate(-5deg); }
+            60% { transform: translateY(-8px) scale(1.05, 0.95) rotate(5deg); }
+        }
+
+        .unicorn-avatar.wobble {
+            animation: gentleWobble 0.45s ease-in-out;
+        }
+
+        @keyframes gentleWobble {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(-10deg); }
+            75% { transform: rotate(10deg); }
+        }
+
+        /* Live Geometry Rule Checklist Card */
+        .rules-card {
+            background: var(--card-bg);
+            border: 3px solid rgba(255, 255, 255, 0.85);
+            border-radius: 22px;
+            padding: 10px 14px;
+            width: 100%;
+            box-shadow: 0 6px 20px rgba(155, 93, 229, 0.15);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .rule-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: clamp(0.92rem, 2vw, 1.12rem);
+            font-weight: 700;
+            padding: 5px 10px;
+            border-radius: 14px;
+            background: rgba(155, 93, 229, 0.08);
+            transition: all 0.25s ease;
+        }
+
+        body.night-mode .rule-row {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .rule-row.met {
+            background: rgba(82, 227, 180, 0.25);
+            color: #136f52;
+        }
+
+        body.night-mode .rule-row.met {
+            background: rgba(82, 227, 180, 0.22);
+            color: #84ffda;
+        }
+
+        .rule-row.warn {
+            background: rgba(255, 89, 100, 0.22);
+            color: #b81d28;
+        }
+
+        body.night-mode .rule-row.warn {
+            color: #ff8e96;
+        }
+
+        .pips-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 4px;
+            margin-top: 2px;
+        }
+
+        .pip {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #ebd9fc;
+            border: 1.5px solid #d4b2f8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.65rem;
+            transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .pip.filled {
+            background: linear-gradient(135deg, #ff70b8, #a259ff);
+            border-color: #fff;
+            transform: scale(1.12);
+            color: #fff;
+        }
+
+        .pip.overflow {
+            background: #ff5964;
+            border-color: #fff;
+            transform: scale(1.18);
+            color: #fff;
+        }
+
+        /* --- Building Site (5x5 Grid) --- */
+        .builder-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .site-frame {
+            background: var(--frame-bg);
+            backdrop-filter: blur(8px);
+            padding: clamp(10px, 1.8vw, 15px);
+            border-radius: 30px;
+            border: 4px solid rgba(255, 255, 255, 0.9);
+            box-shadow: 
+                0 12px 35px rgba(123, 44, 191, 0.25),
+                inset 0 0 20px rgba(255, 255, 255, 0.5);
+            position: relative;
+            transition: background 0.5s ease;
+        }
+
+        /* Rainbow Arch over Castle on Win */
+        .rainbow-arch {
+            position: absolute;
+            top: -42px;
+            left: 50%;
+            transform: translateX(-50%) scale(0);
+            width: 86%;
+            height: 60px;
+            border-radius: 120px 120px 0 0;
+            background: conic-gradient(from 180deg at 50% 100%, #ff5ca8 0deg, #ffd166 45deg, #52e3b4 90deg, #5ce1e6 135deg, #9b5de5 180deg);
+            -webkit-mask: radial-gradient(circle at 50% 100%, transparent 58%, black 60%);
+            mask: radial-gradient(circle at 50% 100%, transparent 58%, black 60%);
+            opacity: 0.9;
+            pointer-events: none;
+            z-index: 15;
+            transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .rainbow-arch.show {
+            transform: translateX(-50%) scale(1);
+        }
+
+        .castle-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            grid-template-rows: repeat(5, 1fr);
+            gap: clamp(6px, 1.2vw, 9px);
+            width: min(72vw, 47vh, 360px);
+            height: min(72vw, 47vh, 360px);
+            position: relative;
+        }
+
+        /* Symmetry Mirror Line Hint */
+        .symmetry-line {
+            position: absolute;
+            top: -4px;
+            bottom: -4px;
+            left: 50%;
+            width: 3px;
+            transform: translateX(-50%);
+            border-left: 3px dashed #ff5ca8;
+            pointer-events: none;
+            z-index: 12;
+            opacity: 0.75;
+        }
+
+        .grid-cell {
+            background: var(--cell-bg);
+            border: 2.5px dashed var(--cell-border);
+            border-radius: 15px;
+            cursor: pointer;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.18s, transform 0.12s, border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .grid-cell:hover {
+            border-color: #ff70b8;
+            transform: scale(1.03);
+        }
+
+        /* Blueprint Ghost Hint */
+        .grid-cell.blueprint-hint {
+            background: rgba(255, 112, 184, 0.22);
+            border: 2.5px dashed #ff5ca8;
+            box-shadow: inset 0 0 10px rgba(255, 92, 168, 0.25);
+        }
+
+        /* Lantern Illumination Glow on Neighbour Cells */
+        .grid-cell.lit-up {
+            box-shadow: 0 0 16px rgba(255, 224, 102, 0.75);
+            border-color: #ffd166;
+        }
+
+        /* Treasure Chest in Courtyard Quest */
+        .treasure-chest {
+            font-size: clamp(1.6rem, 4vw, 2.3rem);
+            filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.25));
+            animation: chestBob 2s infinite ease-in-out;
+            pointer-events: none;
+        }
+
+        @keyframes chestBob {
+            0%, 100% { transform: scale(1) rotate(-3deg); }
+            50% { transform: scale(1.08) rotate(3deg); }
+        }
+
+        /* Wild Gem Vein Pop-up for Resource Mining */
+        .gem-vein {
+            font-size: clamp(1.5rem, 3.8vw, 2.1rem);
+            animation: gemPulse 0.8s infinite alternate ease-in-out;
+            filter: drop-shadow(0 0 8px #5ce1e6);
+            cursor: pointer;
+        }
+
+        @keyframes gemPulse {
+            from { transform: scale(0.9) rotate(-8deg); }
+            to { transform: scale(1.15) rotate(8deg); }
+        }
+
+        /* --- Distinct Minecraft-Style Crystal Block Materials --- */
+        .crystal-block {
+            width: 100%;
+            height: 100%;
+            border-radius: 13px;
+            border: 2.5px solid #ffffff;
+            position: relative;
+            overflow: hidden;
+            animation: popIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: box-shadow 0.3s ease;
+        }
+
+        .crystal-block::before {
+            content: '';
+            position: absolute;
+            top: 8%;
+            left: 10%;
+            width: 44%;
+            height: 34%;
+            background: linear-gradient(135deg, rgba(255,255,255,0.85), rgba(255,255,255,0.1));
+            border-radius: 7px 12px 4px 12px;
+            pointer-events: none;
+        }
+
+        /* Material 1: Rose Quartz */
+        .mat-rose {
+            background: linear-gradient(135deg, #ff94c8 0%, #ff5ca8 55%, #d63384 100%);
+            box-shadow: 0 4px 10px rgba(255, 92, 168, 0.45), inset 0 -3px 6px rgba(160, 20, 90, 0.35);
+        }
+        .mat-rose::after {
+            content: '✦';
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 1.1rem;
+        }
+
+        /* Material 2: Amethyst */
+        .mat-amethyst {
+            background: linear-gradient(135deg, #c77dff 0%, #9b5de5 55%, #5a189a 100%);
+            box-shadow: 0 4px 10px rgba(155, 93, 229, 0.45), inset 0 -3px 6px rgba(60, 9, 108, 0.4);
+        }
+        .mat-amethyst::after {
+            content: '❖';
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 1.05rem;
+        }
+
+        /* Material 3: 2x1 Rainbow Beam */
+        .mat-rainbow {
+            background: linear-gradient(135deg, #ff7eb9 0%, #ffd166 50%, #5ce1e6 100%);
+            box-shadow: 0 4px 10px rgba(92, 225, 230, 0.45), inset 0 -3px 6px rgba(0, 119, 182, 0.25);
+        }
+        .mat-rainbow::after {
+            content: '🌈';
+            font-size: 1.1rem;
+        }
+
+        /* Material 4: Emerald Star Lantern */
+        .mat-lantern {
+            background: radial-gradient(circle, #fff3b0 10%, #52e3b4 60%, #1b9aaa 100%);
+            box-shadow: 0 0 18px rgba(255, 224, 102, 0.9), inset 0 0 8px #ffffff;
+            border-color: #fff3b0;
+        }
+        .mat-lantern::after {
+            content: '🌟';
+            font-size: 1.15rem;
+            animation: spinSlow 6s linear infinite;
+        }
+
+        @keyframes spinSlow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.25) rotate(-10deg); opacity: 0; }
+            70% { transform: scale(1.08) rotate(2deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        /* Castle Roof Crown Effect on Win */
+        .castle-roof {
+            position: absolute;
+            top: -30px;
+            left: 50%;
+            transform: translateX(-50%) scale(0);
+            z-index: 20;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            filter: drop-shadow(0 4px 8px rgba(123, 44, 191, 0.35));
+            transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .castle-roof.show {
+            transform: translateX(-50%) scale(1);
+        }
+
+        .roof-flag {
+            font-size: 1.1rem;
+            line-height: 1;
+            margin-bottom: -4px;
+            animation: waveFlag 1s infinite alternate ease-in-out;
+        }
+
+        @keyframes waveFlag {
+            from { transform: rotate(-8deg); }
+            to { transform: rotate(8deg); }
+        }
+
+        .roof-cone {
+            width: 0;
+            height: 0;
+            border-left: 22px solid transparent;
+            border-right: 22px solid transparent;
+            border-bottom: 26px solid #ff5ca8;
+            position: relative;
+        }
+
+        .roof-cone::after {
+            content: '';
+            position: absolute;
+            bottom: -29px;
+            left: -24px;
+            width: 48px;
+            height: 5px;
+            background: #ffd166;
+            border-radius: 6px;
+            border: 1.5px solid #fff;
+        }
+
+        /* --- Minecraft-Style Bottom Hotbar & Action Controls --- */
+        .bottom-dock {
+            width: 100%;
+            max-width: 960px;
+            padding: 4px 12px 10px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            z-index: 15;
+        }
+
+        .hotbar {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(42, 22, 74, 0.78);
+            backdrop-filter: blur(8px);
+            padding: 6px 10px;
+            border-radius: 22px;
+            border: 3px solid rgba(255, 255, 255, 0.85);
+            box-shadow: 0 8px 24px rgba(42, 22, 74, 0.35);
+        }
+
+        .hotbar-slot {
+            width: clamp(50px, 11vw, 64px);
+            height: clamp(50px, 11vw, 64px);
+            border-radius: 15px;
+            background: rgba(255, 255, 255, 0.14);
+            border: 2.5px solid rgba(255, 255, 255, 0.3);
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            color: #fff;
+            transition: transform 0.15s, border-color 0.15s, background 0.15s;
+        }
+
+        .hotbar-slot:hover {
+            transform: translateY(-3px);
+            background: rgba(255, 255, 255, 0.24);
+        }
+
+        .hotbar-slot.selected {
+            border-color: #ffd166;
+            background: rgba(255, 209, 102, 0.28);
+            transform: translateY(-5px) scale(1.06);
+            box-shadow: 0 0 14px rgba(255, 209, 102, 0.7);
+        }
+
+        .slot-key {
+            position: absolute;
+            top: 3px;
+            left: 6px;
+            font-size: 0.65rem;
+            opacity: 0.8;
+            font-weight: 700;
+        }
+
+        .slot-icon {
+            font-size: clamp(1.3rem, 3vw, 1.65rem);
+            line-height: 1.1;
+        }
+
+        .slot-label {
+            font-size: 0.62rem;
+            font-weight: 600;
+            letter-spacing: 0.2px;
+            margin-top: 2px;
+            text-align: center;
+            line-height: 1;
+        }
+
+        .btn {
+            font-family: 'Fredoka', cursive, sans-serif;
+            font-size: clamp(0.92rem, 2.2vw, 1.1rem);
+            font-weight: 700;
+            padding: 10px 16px;
+            border-radius: 22px;
+            border: 3px solid #ffffff;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(123, 44, 191, 0.25);
+            transition: transform 0.15s, filter 0.15s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px) scale(1.03);
+        }
+
+        .btn:active {
+            transform: translateY(2px) scale(0.97);
+        }
+
+        .btn-rotate {
+            background: linear-gradient(135deg, #5ce1e6, #38b6ff);
+            color: #10375c;
+        }
+
+        .btn-clear {
+            background: linear-gradient(135deg, #ffffff, #f3e5ff);
+            color: #7b2cbf;
+        }
+
+        .btn-next {
+            background: linear-gradient(135deg, #ff5ca8, #9b5de5);
+            color: #ffffff;
+            animation: pulseNext 1.4s infinite ease-in-out;
+        }
+
+        @keyframes pulseNext {
+            0%, 100% { transform: scale(1); box-shadow: 0 6px 20px rgba(255, 92, 168, 0.5); }
+            50% { transform: scale(1.06); box-shadow: 0 8px 26px rgba(255, 92, 168, 0.85); }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* --- Particle Effects --- */
+        .particle {
+            position: fixed;
+            pointer-events: none;
+            z-index: 100;
+            font-size: 1.35rem;
+            animation: particleFly var(--t, 1s) ease-out forwards;
+        }
+
+        @keyframes particleFly {
+            0% {
+                transform: translate(0, 0) scale(0.5) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translate(var(--dx), var(--dy)) scale(1.2) rotate(var(--rot));
+                opacity: 0;
+            }
+        }
+
+        /* --- Responsive Layout for Portrait Tablets & Phones --- */
+        @media (max-width: 760px) {
+            main {
+                flex-direction: column;
+                justify-content: space-evenly;
+                gap: 6px;
+                padding: 2px 10px;
+            }
+
+            .unicorn-panel {
+                flex-direction: row;
+                flex-wrap: wrap;
+                width: 100%;
+                max-width: 460px;
+                gap: 6px;
+            }
+
+            .unicorn-stage {
+                width: 68px;
+                height: 68px;
+            }
+
+            .unicorn-avatar {
+                font-size: 3.3rem;
+            }
+
+            .speech-bubble {
+                flex: 1;
+                min-width: 200px;
+                padding: 8px 12px;
+            }
+
+            .rules-card {
+                width: 100%;
+                padding: 6px 10px;
+                gap: 4px;
+            }
+
+            .castle-grid {
+                width: min(76vw, 39vh, 300px);
+                height: min(76vw, 39vh, 300px);
+            }
+
+            .quest-track {
+                padding: 4px 8px;
+                gap: 4px;
+            }
+
+            .quest-node {
+                width: 25px;
+                height: 25px;
+                font-size: 0.75rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Twinkling Stars & Floating Clouds -->
+    <div class="sky-decor" id="skyDecor"></div>
+
+    <!-- Top Header with Quest Progression Track & World Toggles -->
+    <header>
+        <div class="title-badge">
+            <span>🏰</span>
+            <h1>Unicorn Castle</h1>
+        </div>
+
+        <!-- 5 Kingdom Quests + Creative Free Build Node -->
+        <nav class="quest-track" id="questTrack" aria-label="Kingdom Quests"></nav>
+
+        <div class="header-controls">
+            <div class="gem-badge" title="Magic Gems Collected">
+                💎 <span id="gemCount">0</span>
+            </div>
+            <button class="icon-btn" id="hintBtn" aria-label="Toggle Blueprint Hint" title="Show/Hide Blueprint Hint">
+                🗺️
+            </button>
+            <button class="icon-btn" id="nightBtn" aria-label="Toggle Day/Night Sky" title="Day / Starlight Night">
+                🌙
+            </button>
+            <button class="icon-btn" id="muteBtn" aria-label="Toggle Sound" title="Sound On/Off">
+                🔊
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Interactive Game Area -->
+    <main>
+        <!-- Left/Top: Unicorn Character & Live Geometry Rules -->
+        <section class="unicorn-panel">
+            <div class="speech-bubble" id="speechBubble">
+                <div class="quest-tag" id="questTag">Quest 1 of 5</div>
+                <h2 id="promptText">Build a tower with Area <span class="target-highlight">8</span>!</h2>
+            </div>
+
+            <div class="unicorn-stage">
+                <div class="unicorn-aura"></div>
+                <div class="unicorn-avatar" id="unicornAvatar" title="Tap me for magic sparkles!">🦄</div>
+            </div>
+
+            <div class="rules-card" id="rulesCard">
+                <!-- Populated dynamically with Area & Geometry constraints -->
+            </div>
+        </section>
+
+        <!-- Right/Bottom: 5x5 Crystal Building Site -->
+        <section class="builder-section">
+            <div class="site-frame">
+                <div class="rainbow-arch" id="rainbowArch"></div>
+                <div class="castle-grid" id="castleGrid" role="grid" aria-label="5 by 5 castle building grid"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Bottom Minecraft-Style Hotbar & Tools -->
+    <footer class="bottom-dock">
+        <div class="hotbar" id="hotbar" role="toolbar" aria-label="Block Inventory Hotbar">
+            <button class="hotbar-slot selected" data-tool="rose" title="1: Rose Quartz Crystal (1 block)">
+                <span class="slot-key">1</span>
+                <span class="slot-icon">🩷</span>
+                <span class="slot-label">Quartz</span>
+            </button>
+            <button class="hotbar-slot" data-tool="amethyst" title="2: Amethyst Crystal (1 block)">
+                <span class="slot-key">2</span>
+                <span class="slot-icon">💜</span>
+                <span class="slot-label">Amethyst</span>
+            </button>
+            <button class="hotbar-slot" data-tool="rainbow" title="3: 2x1 Rainbow Beam (places 2 blocks!)">
+                <span class="slot-key">3</span>
+                <span class="slot-icon">🌈</span>
+                <span class="slot-label">2×1 Beam</span>
+            </button>
+            <button class="hotbar-slot" data-tool="lantern" title="4: Star Lantern (lights up neighbours!)">
+                <span class="slot-key">4</span>
+                <span class="slot-icon">🌟</span>
+                <span class="slot-label">Lantern</span>
+            </button>
+            <button class="hotbar-slot" data-tool="pickaxe" title="5: Magic Pickaxe (break blocks)">
+                <span class="slot-key">5</span>
+                <span class="slot-icon">⛏️</span>
+                <span class="slot-label">Pickaxe</span>
+            </button>
+        </div>
+
+        <button class="btn btn-rotate hidden" id="rotateBtn" title="Rotate 2x1 Rainbow Beam (R)">
+            🔄 <span id="rotateLabel">Across (→)</span>
+        </button>
+
+        <button class="btn btn-clear" id="clearBtn">
+            🧹 Clear
+        </button>
+
+        <button class="btn btn-next hidden" id="nextBtn">
+            Next Quest! <span>✨</span>
+        </button>
+    </footer>
+
+    <script>
+        /**
+         * Unicorn Castle Builder - Minecraft-Inspired Geometry & Area Adventure
+         * Combines tactile block crafting (1x1 crystals, 2x1 beams, glowing lanterns, pickaxe),
+         * progressive spatial geometry quests, gem mining events, and creative free-build mode.
+         */
+
+        // --- Kingdom Quests Definition ---
+        const QUESTS = [
+            {
+                id: 1,
+                tag: "Quest 1 • Warm-Up",
+                title: "Build a crystal tower with Area <span class='target-highlight'>8</span>!",
+                targetArea: 8,
+                rules: ["area"],
+                hintCells: [6, 7, 8, 11, 12, 13, 16, 17]
+            },
+            {
+                id: 2,
+                tag: "Quest 2 • Connected Castle",
+                title: "Build ONE connected castle of Area <span class='target-highlight'>10</span>!",
+                targetArea: 10,
+                rules: ["area", "connected"],
+                hintCells: [6, 7, 8, 11, 12, 13, 16, 17, 18, 22]
+            },
+            {
+                id: 3,
+                tag: "Quest 3 • Royal Rectangle",
+                title: "Build a rectangle Throne Room of Area <span class='target-highlight'>12</span>!",
+                targetArea: 12,
+                rules: ["area", "rectangle"],
+                hintCells: [6, 7, 8, 9, 11, 12, 13, 14, 16, 17, 18, 19] // 3x4 rectangle
+            },
+            {
+                id: 4,
+                tag: "Quest 4 • Treasure Wall",
+                title: "Surround the chest with a wall of Area <span class='target-highlight'>12</span>!",
+                targetArea: 12,
+                rules: ["area", "courtyard"],
+                lockedCell: 12, // Centre square holds the treasure chest
+                hintCells: [6, 7, 8, 11, 13, 16, 17, 18, 1, 2, 3, 22] // Any 12 blocks enclosing cell 12
+            },
+            {
+                id: 5,
+                tag: "Quest 5 • Mirror Symmetry",
+                title: "Build a mirror-twin castle of Area <span class='target-highlight'>14</span>!",
+                targetArea: 14,
+                rules: ["area", "symmetry"],
+                showMirrorLine: true,
+                hintCells: [1, 3, 5, 6, 8, 9, 10, 11, 13, 14, 15, 16, 18, 19]
+            },
+            {
+                id: 6,
+                tag: "Creative Mode • Free Build",
+                title: "Design any dream castle! Tap 👑 when ready!",
+                targetArea: null,
+                rules: ["creative"],
+                hintCells: []
+            }
+        ];
+
+        // --- Game State ---
+        const state = {
+            questIndex: 0,
+            completedQuests: new Set(),
+            blocks: new Map(), // cellIndex -> 'rose' | 'amethyst' | 'rainbow' | 'lantern'
+            selectedTool: 'rose', // 'rose' | 'amethyst' | 'rainbow' | 'lantern' | 'pickaxe'
+            beamOrientation: 'horizontal', // 'horizontal' | 'vertical'
+            isWon: false,
+            gems: 0,
+            gemVeinCell: null,
+            showHint: false,
+            isNight: false,
+            isMuted: false
+        };
+
+        // --- DOM References ---
+        const skyDecor = document.getElementById('skyDecor');
+        const questTrack = document.getElementById('questTrack');
+        const gemCountEl = document.getElementById('gemCount');
+        const hintBtn = document.getElementById('hintBtn');
+        const nightBtn = document.getElementById('nightBtn');
+        const muteBtn = document.getElementById('muteBtn');
+        const questTag = document.getElementById('questTag');
+        const promptText = document.getElementById('promptText');
+        const unicornAvatar = document.getElementById('unicornAvatar');
+        const rulesCard = document.getElementById('rulesCard');
+        const rainbowArch = document.getElementById('rainbowArch');
+        const castleGrid = document.getElementById('castleGrid');
+        const hotbar = document.getElementById('hotbar');
+        const rotateBtn = document.getElementById('rotateBtn');
+        const rotateLabel = document.getElementById('rotateLabel');
+        const clearBtn = document.getElementById('clearBtn');
+        const nextBtn = document.getElementById('nextBtn');
+
+        // --- Web Audio API Sound Effects ---
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        const CHIME_NOTES = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51];
+
+        function playTone(freq, type = 'sine', duration = 0.3, delay = 0, gainVal = 0.18) {
+            if (state.isMuted) return;
+            try {
+                initAudio();
+                const now = audioCtx.currentTime + delay;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, now);
+
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.025);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.start(now);
+                osc.stop(now + duration + 0.04);
+            } catch (e) {}
+        }
+
+        function playBlockSound(tool, count) {
+            const baseFreq = CHIME_NOTES[Math.min(count - 1, CHIME_NOTES.length - 1)] || 523.25;
+            if (tool === 'lantern') {
+                playTone(baseFreq * 1.5, 'sine', 0.45, 0, 0.2);
+                playTone(baseFreq * 2, 'triangle', 0.35, 0.06, 0.1);
+            } else if (tool === 'rainbow') {
+                playTone(523.25, 'triangle', 0.25, 0, 0.18);
+                playTone(659.25, 'triangle', 0.25, 0.05, 0.18);
+                playTone(783.99, 'triangle', 0.3, 0.1, 0.18);
+            } else {
+                playTone(baseFreq, 'sine', 0.32, 0, 0.2);
+                playTone(baseFreq * 1.5, 'triangle', 0.2, 0.03, 0.07);
+            }
+        }
+
+        function playPickaxeSound() {
+            playTone(320, 'triangle', 0.14, 0, 0.2);
+            playTone(210, 'sine', 0.18, 0.04, 0.18);
+        }
+
+        function playGemMineSound() {
+            [880, 1174.66, 1318.51, 1760].forEach((f, idx) => {
+                playTone(f, 'sine', 0.28, idx * 0.05, 0.18);
+            });
+        }
+
+        function playWinFanfare() {
+            const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51];
+            notes.forEach((n, idx) => {
+                playTone(n, 'triangle', 0.45, idx * 0.085, 0.22);
+                playTone(n * 2, 'sine', 0.35, idx * 0.085 + 0.03, 0.08);
+            });
+        }
+
+        // --- Sky & Sparkle Particles ---
+        function createSkyDecor() {
+            const starIcons = ['✦', '✧', '⋆', '✨'];
+            for (let i = 0; i < 28; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.textContent = starIcons[i % starIcons.length];
+                star.style.left = `${Math.random() * 100}%`;
+                star.style.top = `${Math.random() * 80}%`;
+                star.style.fontSize = `${0.8 + Math.random() * 1.1}rem`;
+                star.style.setProperty('--dur', `${2 + Math.random() * 3}s`);
+                star.style.animationDelay = `${Math.random() * 3}s`;
+                skyDecor.appendChild(star);
+            }
+
+            for (let i = 0; i < 4; i++) {
+                const cloud = document.createElement('div');
+                cloud.className = 'cloud';
+                const width = 90 + Math.random() * 80;
+                cloud.style.width = `${width}px`;
+                cloud.style.height = `${width * 0.36}px`;
+                cloud.style.top = `${10 + i * 18}%`;
+                cloud.style.animationDuration = `${35 + i * 12}s`;
+                cloud.style.animationDelay = `${-i * 10}s`;
+                skyDecor.appendChild(cloud);
+            }
+        }
+
+        function spawnParticles(x, y, count = 10, customEmojis = null) {
+            const emojis = customEmojis || ['✨', '💖', '⭐', '🌸', '👑', '💜', '🌈'];
+            for (let i = 0; i < count; i++) {
+                const p = document.createElement('div');
+                p.className = 'particle';
+                p.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+                p.style.left = `${x}px`;
+                p.style.top = `${y}px`;
+
+                const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+                const dist = 40 + Math.random() * 110;
+                p.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+                p.style.setProperty('--dy', `${Math.sin(angle) * dist - 25}px`);
+                p.style.setProperty('--rot', `${(Math.random() - 0.5) * 360}deg`);
+                p.style.setProperty('--t', `${0.7 + Math.random() * 0.5}s`);
+
+                document.body.appendChild(p);
+                setTimeout(() => p.remove(), 1300);
+            }
+        }
+
+        // --- Geometry Validation Helpers (5x5 Grid: indices 0..24) ---
+        function areAllBlocksConnected(indices) {
+            if (indices.length <= 1) return indices.length === 1;
+            const set = new Set(indices);
+            const visited = new Set();
+            const queue = [indices[0]];
+            visited.add(indices[0]);
+
+            while (queue.length > 0) {
+                const curr = queue.shift();
+                const r = Math.floor(curr / 5);
+                const c = curr % 5;
+                const neighbors = [
+                    r > 0 ? curr - 5 : -1,
+                    r < 4 ? curr + 5 : -1,
+                    c > 0 ? curr - 1 : -1,
+                    c < 4 ? curr + 1 : -1
+                ];
+                for (const n of neighbors) {
+                    if (n !== -1 && set.has(n) && !visited.has(n)) {
+                        visited.add(n);
+                        queue.push(n);
+                    }
+                }
+            }
+            return visited.size === set.size;
+        }
+
+        function isSolidRectangle(indices) {
+            if (indices.length === 0) return false;
+            let minR = 5, maxR = -1, minC = 5, maxC = -1;
+            for (const idx of indices) {
+                const r = Math.floor(idx / 5);
+                const c = idx % 5;
+                if (r < minR) minR = r;
+                if (r > maxR) maxR = r;
+                if (c < minC) minC = c;
+                if (c > maxC) maxC = c;
+            }
+            const rows = maxR - minR + 1;
+            const cols = maxC - minC + 1;
+            // Must be a filled rectangle of at least 2x2 (so a 1x12 line isn't possible on 5x5 anyway!)
+            return rows >= 2 && cols >= 2 && rows * cols === indices.length;
+        }
+
+        function isCourtyardProtected(indices, chestIdx) {
+            if (indices.length === 0) return false;
+            const blocked = new Set(indices);
+            if (blocked.has(chestIdx)) return false;
+
+            // Flood-fill from chestIdx; if it cannot reach any outer border cell of the 5x5 grid, it's enclosed!
+            const visited = new Set([chestIdx]);
+            const queue = [chestIdx];
+            while (queue.length > 0) {
+                const curr = queue.shift();
+                const r = Math.floor(curr / 5);
+                const c = curr % 5;
+                if (r === 0 || r === 4 || c === 0 || c === 4) {
+                    return false; // Escaped to outside edge!
+                }
+                const neighbors = [curr - 5, curr + 5, curr - 1, curr + 1];
+                for (const n of neighbors) {
+                    if (!blocked.has(n) && !visited.has(n)) {
+                        visited.add(n);
+                        queue.push(n);
+                    }
+                }
+            }
+            return true;
+        }
+
+        function isHorizontallySymmetric(indices) {
+            if (indices.length === 0) return false;
+            const set = new Set(indices);
+            for (const idx of indices) {
+                const r = Math.floor(idx / 5);
+                const c = idx % 5;
+                const mirrorIdx = r * 5 + (4 - c);
+                if (!set.has(mirrorIdx)) return false;
+            }
+            return true;
+        }
+
+        // --- Hotbar & Tool Selection ---
+        function selectTool(toolName) {
+            state.selectedTool = toolName;
+            document.querySelectorAll('.hotbar-slot').forEach(slot => {
+                slot.classList.toggle('selected', slot.dataset.tool === toolName);
+            });
+            rotateBtn.classList.toggle('hidden', toolName !== 'rainbow');
+        }
+
+        hotbar.addEventListener('click', (e) => {
+            const slot = e.target.closest('.hotbar-slot');
+            if (!slot) return;
+            selectTool(slot.dataset.tool);
+            playTone(659.25, 'sine', 0.15, 0, 0.12);
+        });
+
+        rotateBtn.addEventListener('click', () => {
+            state.beamOrientation = state.beamOrientation === 'horizontal' ? 'vertical' : 'horizontal';
+            rotateLabel.textContent = state.beamOrientation === 'horizontal' ? 'Across (→)' : 'Down (↓)';
+            playTone(783.99, 'triangle', 0.18, 0, 0.14);
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === '1') selectTool('rose');
+            if (e.key === '2') selectTool('amethyst');
+            if (e.key === '3') selectTool('rainbow');
+            if (e.key === '4') selectTool('lantern');
+            if (e.key === '5') selectTool('pickaxe');
+            if (e.key.toLowerCase() === 'r' && state.selectedTool === 'rainbow') {
+                rotateBtn.click();
+            }
+        });
+
+        // --- Wild Gem Vein Mining Event ---
+        function maybeSpawnGemVein() {
+            if (state.gemVeinCell !== null || Math.random() > 0.32) return;
+            const quest = QUESTS[state.questIndex];
+            const emptyCells = [];
+            for (let i = 0; i < 25; i++) {
+                if (!state.blocks.has(i) && quest.lockedCell !== i) {
+                    emptyCells.push(i);
+                }
+            }
+            if (emptyCells.length > 0) {
+                state.gemVeinCell = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+                renderGrid();
+            }
+        }
+
+        // --- Grid Rendering & Cell Interaction ---
+        function getLanternLitCells() {
+            const lit = new Set();
+            state.blocks.forEach((mat, idx) => {
+                if (mat === 'lantern') {
+                    const r = Math.floor(idx / 5);
+                    const c = idx % 5;
+                    [
+                        idx,
+                        r > 0 ? idx - 5 : -1,
+                        r < 4 ? idx + 5 : -1,
+                        c > 0 ? idx - 1 : -1,
+                        c < 4 ? idx + 1 : -1
+                    ].forEach(n => {
+                        if (n !== -1) lit.add(n);
+                    });
+                }
+            });
+            return lit;
+        }
+
+        function renderGrid() {
+            const quest = QUESTS[state.questIndex];
+            const litCells = getLanternLitCells();
+            const hintSet = new Set(state.showHint ? quest.hintCells : []);
+
+            castleGrid.innerHTML = '';
+
+            if (quest.showMirrorLine) {
+                const line = document.createElement('div');
+                line.className = 'symmetry-line';
+                castleGrid.appendChild(line);
+            }
+
+            for (let i = 0; i < 25; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'grid-cell';
+                if (hintSet.has(i) && !state.blocks.has(i)) {
+                    cell.classList.add('blueprint-hint');
+                }
+                if (litCells.has(i)) {
+                    cell.classList.add('lit-up');
+                }
+
+                // Locked Treasure Chest in Courtyard Quest
+                if (quest.lockedCell === i) {
+                    const chest = document.createElement('div');
+                    chest.className = 'treasure-chest';
+                    chest.textContent = '🧰';
+                    chest.title = 'Royal Treasure Chest! Build walls around it!';
+                    cell.appendChild(chest);
+                } else if (state.blocks.has(i)) {
+                    const mat = state.blocks.get(i);
+                    const block = document.createElement('div');
+                    block.className = `crystal-block mat-${mat}`;
+                    cell.appendChild(block);
+                } else if (state.gemVeinCell === i) {
+                    const gem = document.createElement('div');
+                    gem.className = 'gem-vein';
+                    gem.textContent = '💎';
+                    gem.title = 'Tap to mine bonus Magic Gems!';
+                    cell.appendChild(gem);
+                }
+
+                cell.addEventListener('click', () => handleCellClick(i, cell));
+                castleGrid.appendChild(cell);
+            }
+
+            if (state.isWon) {
+                crownCastleTowers();
+            }
+        }
+
+        function handleCellClick(index, cellEl) {
+            const quest = QUESTS[state.questIndex];
+            const rect = cellEl.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+
+            // 1. Mine bonus Gem Vein if tapped!
+            if (state.gemVeinCell === index) {
+                state.gemVeinCell = null;
+                state.gems += 3;
+                gemCountEl.textContent = state.gems;
+                playGemMineSound();
+                spawnParticles(cx, cy, 14, ['💎', '✨', '⭐']);
+                renderGrid();
+                return;
+            }
+
+            // Cannot build on the locked treasure chest
+            if (quest.lockedCell === index) {
+                playTone(300, 'sine', 0.15, 0, 0.12);
+                unicornAvatar.classList.add('wobble');
+                setTimeout(() => unicornAvatar.classList.remove('wobble'), 450);
+                return;
+            }
+
+            // 2. Pickaxe Tool: breaks existing block
+            if (state.selectedTool === 'pickaxe') {
+                if (state.blocks.has(index)) {
+                    state.blocks.delete(index);
+                    state.isWon = false;
+                    rainbowArch.classList.remove('show');
+                    unicornAvatar.classList.remove('cheer');
+                    playPickaxeSound();
+                    spawnParticles(cx, cy, 8, ['💥', '✨', '🪨']);
+                    updateGameEvaluation();
+                }
+                return;
+            }
+
+            // 3. Tapping an already-filled block toggles/removes it (super intuitive for 6-year-olds!)
+            if (state.blocks.has(index)) {
+                state.blocks.delete(index);
+                state.isWon = false;
+                rainbowArch.classList.remove('show');
+                unicornAvatar.classList.remove('cheer');
+                playPickaxeSound();
+                spawnParticles(cx, cy, 6, ['✨', '🌸']);
+                updateGameEvaluation();
+                return;
+            }
+
+            // 4. Place 2x1 Rainbow Beam
+            if (state.selectedTool === 'rainbow') {
+                const r = Math.floor(index / 5);
+                const c = index % 5;
+                let secondIdx = -1;
+
+                if (state.beamOrientation === 'horizontal') {
+                    if (c < 4 && !state.blocks.has(index + 1) && quest.lockedCell !== index + 1) {
+                        secondIdx = index + 1;
+                    } else if (c > 0 && !state.blocks.has(index - 1) && quest.lockedCell !== index - 1) {
+                        secondIdx = index - 1;
+                    }
+                } else {
+                    if (r < 4 && !state.blocks.has(index + 5) && quest.lockedCell !== index + 5) {
+                        secondIdx = index + 5;
+                    } else if (r > 0 && !state.blocks.has(index - 5) && quest.lockedCell !== index - 5) {
+                        secondIdx = index - 5;
+                    }
+                }
+
+                state.blocks.set(index, 'rainbow');
+                if (secondIdx !== -1) {
+                    state.blocks.set(secondIdx, 'rainbow');
+                }
+                playBlockSound('rainbow', state.blocks.size);
+                spawnParticles(cx, cy, 10, ['🌈', '✨', '💖']);
+                maybeSpawnGemVein();
+                updateGameEvaluation();
+                return;
+            }
+
+            // 5. Place Standard 1x1 Block (Rose Quartz, Amethyst, or Star Lantern)
+            state.blocks.set(index, state.selectedTool);
+            playBlockSound(state.selectedTool, state.blocks.size);
+            spawnParticles(
+                cx,
+                cy,
+                state.selectedTool === 'lantern' ? 12 : 7,
+                state.selectedTool === 'lantern' ? ['🌟', '💛', '✨'] : ['✨', '💖', '✦']
+            );
+            maybeSpawnGemVein();
+            updateGameEvaluation();
+        }
+
+        // --- Evaluate Geometry & Area Rules ---
+        function updateGameEvaluation() {
+            const quest = QUESTS[state.questIndex];
+            const indices = Array.from(state.blocks.keys());
+            const count = indices.length;
+
+            renderGrid();
+
+            // Creative Free-Build Mode
+            if (quest.rules.includes('creative')) {
+                rulesCard.innerHTML = `
+                    <div class="rule-row met">
+                        <span>📐 Castle Area: ${count} blocks</span>
+                        <span>🌟 Free Build</span>
+                    </div>
+                    <div style="text-align:center; font-size:0.88rem; opacity:0.85;">
+                        Mix crystals, 2×1 beams & glowing lanterns!
+                    </div>
+                `;
+                nextBtn.classList.remove('hidden');
+                nextBtn.innerHTML = `Crown Castle! <span>👑</span>`;
+                return;
+            }
+
+            const target = quest.targetArea;
+            const areaExact = count === target;
+            const areaOver = count > target;
+
+            let allRulesMet = areaExact;
+            let html = '';
+
+            // Rule 1: Area Check
+            const areaClass = areaExact ? 'met' : (areaOver ? 'warn' : '');
+            const areaIcon = areaExact ? '✅' : (areaOver ? '⛏️ Too big!' : '🔨');
+            html += `
+                <div class="rule-row ${areaClass}">
+                    <span>📐 Area: ${count} / ${target}</span>
+                    <span>${areaIcon}</span>
+                </div>
+            `;
+
+            // Visual Pips for Area
+            const totalPips = Math.max(target, count);
+            html += `<div class="pips-container">`;
+            for (let i = 0; i < totalPips; i++) {
+                if (i < count) {
+                    if (i >= target) {
+                        html += `<div class="pip overflow">!</div>`;
+                    } else {
+                        html += `<div class="pip filled">★</div>`;
+                    }
+                } else {
+                    html += `<div class="pip"></div>`;
+                }
+            }
+            html += `</div>`;
+
+            // Rule 2: Connectivity
+            if (quest.rules.includes('connected')) {
+                const conn = areAllBlocksConnected(indices);
+                if (!conn) allRulesMet = false;
+                html += `
+                    <div class="rule-row ${conn ? 'met' : ''}">
+                        <span>🔗 All Blocks Touching</span>
+                        <span>${conn ? '✅' : '⬜'}</span>
+                    </div>
+                `;
+            }
+
+            // Rule 3: Rectangle Shape
+            if (quest.rules.includes('rectangle')) {
+                const rectOk = isSolidRectangle(indices);
+                if (!rectOk) allRulesMet = false;
+                const label = rectOk ? getRectangleDimensionsLabel(indices) : 'Solid Rectangle';
+                html += `
+                    <div class="rule-row ${rectOk ? 'met' : ''}">
+                        <span>🟧 ${label}</span>
+                        <span>${rectOk ? '✅' : '⬜'}</span>
+                    </div>
+                `;
+            }
+
+            // Rule 4: Courtyard Protection
+            if (quest.rules.includes('courtyard')) {
+                const safe = isCourtyardProtected(indices, quest.lockedCell);
+                if (!safe) allRulesMet = false;
+                html += `
+                    <div class="rule-row ${safe ? 'met' : ''}">
+                        <span>🛡️ Treasure Enclosed</span>
+                        <span>${safe ? '✅' : '⬜'}</span>
+                    </div>
+                `;
+            }
+
+            // Rule 5: Symmetry
+            if (quest.rules.includes('symmetry')) {
+                const sym = isHorizontallySymmetric(indices);
+                if (!sym) allRulesMet = false;
+                html += `
+                    <div class="rule-row ${sym ? 'met' : ''}">
+                        <span>🦋 Mirror Symmetry</span>
+                        <span>${sym ? '✅' : '⬜'}</span>
+                    </div>
+                `;
+            }
+
+            rulesCard.innerHTML = html;
+
+            // Helpful Unicorn Speech Updates
+            if (allRulesMet && !state.isWon) {
+                triggerQuestWin();
+            } else if (!allRulesMet) {
+                state.isWon = false;
+                rainbowArch.classList.remove('show');
+                unicornAvatar.classList.remove('cheer');
+                nextBtn.classList.add('hidden');
+
+                if (areaOver) {
+                    promptText.innerHTML = `Too many blocks! Use your <b>Pickaxe ⛏️</b> or tap a block to remove <b>${count - target}</b>!`;
+                } else if (areaExact) {
+                    // Area is right, give a friendly tip on the geometry rule!
+                    if (quest.rules.includes('connected')) {
+                        promptText.innerHTML = `Area is 10! Now move blocks so they <b>all touch</b> side-by-side!`;
+                    } else if (quest.rules.includes('rectangle')) {
+                        promptText.innerHTML = `Area is 12! Shape them into a neat <b>3×4 rectangle</b>!`;
+                    } else if (quest.rules.includes('courtyard')) {
+                        promptText.innerHTML = `Area is 12! Close all gaps around the <b>Treasure Chest 🧰</b>!`;
+                    } else if (quest.rules.includes('symmetry')) {
+                        promptText.innerHTML = `Area is 14! Make the left & right sides <b>match like a mirror</b>!`;
+                    }
+                } else {
+                    promptText.innerHTML = quest.title;
+                }
+            }
+        }
+
+        function getRectangleDimensionsLabel(indices) {
+            let minR = 5, maxR = -1, minC = 5, maxC = -1;
+            for (const idx of indices) {
+                const r = Math.floor(idx / 5);
+                const c = idx % 5;
+                if (r < minR) minR = r;
+                if (r > maxR) maxR = r;
+                if (c < minC) minC = c;
+                if (c > maxC) maxC = c;
+            }
+            return `Rectangle (${maxR - minR + 1}×${maxC - minC + 1})`;
+        }
+
+        function triggerQuestWin() {
+            state.isWon = true;
+            const quest = QUESTS[state.questIndex];
+
+            if (!state.completedQuests.has(quest.id)) {
+                state.completedQuests.add(quest.id);
+                state.gems += 5;
+                gemCountEl.textContent = state.gems;
+            }
+
+            playWinFanfare();
+            renderQuestTrack();
+            crownCastleTowers();
+            rainbowArch.classList.add('show');
+
+            unicornAvatar.classList.remove('wobble');
+            unicornAvatar.classList.add('cheer');
+            promptText.innerHTML = `Magnificent! Quest Complete! +5 💎 🎉`;
+
+            const gridRect = castleGrid.getBoundingClientRect();
+            spawnParticles(gridRect.left + gridRect.width / 2, gridRect.top + gridRect.height / 2, 26);
+
+            nextBtn.classList.remove('hidden');
+            nextBtn.innerHTML = state.questIndex < QUESTS.length - 2
+                ? `Next Quest! <span>🌈</span>`
+                : `Creative Mode! <span>🎨</span>`;
+        }
+
+        function crownCastleTowers() {
+            const cells = castleGrid.querySelectorAll('.grid-cell');
+            for (let col = 0; col < 5; col++) {
+                for (let row = 0; row < 5; row++) {
+                    const idx = row * 5 + col;
+                    if (state.blocks.has(idx)) {
+                        const cell = cells[idx];
+                        if (cell && !cell.querySelector('.castle-roof')) {
+                            const roof = document.createElement('div');
+                            roof.className = 'castle-roof';
+                            roof.innerHTML = `<div class="roof-flag">🚩</div><div class="roof-cone"></div>`;
+                            cell.appendChild(roof);
+                            requestAnimationFrame(() => roof.classList.add('show'));
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+
+        // --- Quest Navigation & Controls ---
+        function renderQuestTrack() {
+            questTrack.innerHTML = '';
+            QUESTS.forEach((q, idx) => {
+                const node = document.createElement('button');
+                node.className = 'quest-node';
+                if (idx === state.questIndex) node.classList.add('active');
+                else if (state.completedQuests.has(q.id)) node.classList.add('completed');
+
+                node.textContent = idx === QUESTS.length - 1 ? '🎨' : q.id;
+                node.title = q.tag;
+                node.addEventListener('click', () => loadQuest(idx));
+                questTrack.appendChild(node);
+            });
+        }
+
+        function loadQuest(idx) {
+            state.questIndex = idx;
+            state.blocks.clear();
+            state.isWon = false;
+            state.gemVeinCell = null;
+
+            const quest = QUESTS[idx];
+            questTag.textContent = quest.tag;
+            promptText.innerHTML = quest.title;
+
+            rainbowArch.classList.remove('show');
+            unicornAvatar.classList.remove('cheer', 'wobble');
+            nextBtn.classList.add('hidden');
+
+            renderQuestTrack();
+            updateGameEvaluation();
+        }
+
+        clearBtn.addEventListener('click', () => {
+            if (state.blocks.size === 0) return;
+            state.blocks.clear();
+            state.isWon = false;
+            rainbowArch.classList.remove('show');
+            unicornAvatar.classList.remove('cheer');
+            playPickaxeSound();
+            updateGameEvaluation();
+        });
+
+        nextBtn.addEventListener('click', () => {
+            const quest = QUESTS[state.questIndex];
+            if (quest.rules.includes('creative')) {
+                // In Creative Mode, clicking the Crown button celebrates & crowns their creation!
+                playWinFanfare();
+                crownCastleTowers();
+                rainbowArch.classList.add('show');
+                unicornAvatar.classList.add('cheer');
+                const gridRect = castleGrid.getBoundingClientRect();
+                spawnParticles(gridRect.left + gridRect.width / 2, gridRect.top + gridRect.height / 2, 28);
+                promptText.innerHTML = `What a royal masterpiece! 👑✨`;
+                return;
+            }
+            const nextIdx = (state.questIndex + 1) % QUESTS.length;
+            loadQuest(nextIdx);
+        });
+
+        hintBtn.addEventListener('click', () => {
+            state.showHint = !state.showHint;
+            hintBtn.classList.toggle('active-toggle', state.showHint);
+            playTone(783.99, 'sine', 0.18, 0, 0.14);
+            renderGrid();
+        });
+
+        nightBtn.addEventListener('click', () => {
+            state.isNight = !state.isNight;
+            document.body.classList.toggle('night-mode', state.isNight);
+            nightBtn.textContent = state.isNight ? '☀️' : '🌙';
+            playTone(state.isNight ? 440 : 659.25, 'sine', 0.25, 0, 0.15);
+        });
+
+        muteBtn.addEventListener('click', () => {
+            state.isMuted = !state.isMuted;
+            muteBtn.textContent = state.isMuted ? '🔇' : '🔊';
+        });
+
+        unicornAvatar.addEventListener('click', () => {
+            const rect = unicornAvatar.getBoundingClientRect();
+            spawnParticles(rect.left + rect.width / 2, rect.top + rect.height / 2, 12);
+            playTone(880, 'sine', 0.28, 0, 0.15);
+            playTone(1174.66, 'sine', 0.32, 0.08, 0.15);
+            unicornAvatar.classList.remove('wobble');
+            void unicornAvatar.offsetWidth;
+            unicornAvatar.classList.add('wobble');
+        });
+
+        // --- Boot Game ---
+        window.addEventListener('DOMContentLoaded', () => {
+            createSkyDecor();
+            loadQuest(0);
+        });
+    </script>
+</body>
+</html>

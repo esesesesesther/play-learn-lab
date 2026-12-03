@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>The Fairy's Path</title>
+<style>
+  :root{
+    --pink:#ff7ac6; --hot:#ff4fb0; --lilac:#c58cff; --purple:#8a4dff; --deep:#4b1fa3;
+    --glow:0 0 12px rgba(255,140,220,.9),0 0 28px rgba(190,120,255,.6);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;min-height:100%;}
+  body{
+    font-family:"Comic Sans MS","Chalkboard SE","Baloo 2","Trebuchet MS",system-ui,sans-serif;
+    color:#fff;
+    background:linear-gradient(165deg,#ffd6ef 0%,#ff9fd6 26%,#d38bf2 55%,#8f5ce8 80%,#5a2fb8 100%) fixed;
+    display:flex;flex-direction:column;align-items:center;
+    padding:12px 10px 30px;overflow-x:hidden;user-select:none;touch-action:manipulation;
+  }
+
+  /* twinkling background */
+  .bg-star{position:fixed;pointer-events:none;color:#fff;opacity:.0;animation:twinkle 3s ease-in-out infinite;text-shadow:0 0 8px #fff,0 0 16px var(--pink);z-index:0;}
+  @keyframes twinkle{0%,100%{opacity:0;transform:scale(.6)}50%{opacity:.85;transform:scale(1.1)}}
+
+  .wrap{position:relative;z-index:1;width:min(96vw,540px);display:flex;flex-direction:column;align-items:center;gap:12px;}
+
+  h1{
+    margin:4px 0 0;font-size:clamp(28px,8vw,46px);letter-spacing:1px;text-align:center;
+    text-shadow:0 0 6px #fff,0 0 18px var(--hot),0 0 36px var(--purple);
+  }
+  .topbar{width:100%;display:flex;justify-content:space-between;align-items:center;}
+  .pill{
+    background:rgba(255,255,255,.22);border:2px solid rgba(255,255,255,.6);border-radius:999px;
+    padding:6px 14px;font-size:20px;box-shadow:var(--glow);backdrop-filter:blur(6px);
+  }
+  button.pill{color:#fff;font-family:inherit;cursor:pointer;}
+
+  /* counter */
+  .counter{
+    width:100%;padding:10px 14px;border-radius:22px;text-align:center;
+    background:linear-gradient(135deg,rgba(255,255,255,.32),rgba(255,255,255,.12));
+    border:2px solid rgba(255,255,255,.6);box-shadow:var(--glow);backdrop-filter:blur(8px);
+  }
+  .count-line{font-size:clamp(24px,7vw,36px);font-weight:bold;}
+  #num{display:inline-block;min-width:1.4em;transition:transform .2s;}
+  #num.bump{transform:scale(1.4);}
+  #num.exact{color:#fffbd0;text-shadow:0 0 10px #fff36b,0 0 22px #ffd700;}
+  #num.over{color:#ffe0b3;text-shadow:0 0 10px #ff9a3c,0 0 20px #ff6a00;}
+  .slots{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin-top:6px;}
+  .slot{
+    width:clamp(20px,6vw,28px);height:clamp(20px,6vw,28px);border-radius:50%;
+    border:2px dashed rgba(255,255,255,.7);display:flex;align-items:center;justify-content:center;
+    font-size:clamp(12px,3.6vw,17px);
+  }
+  .slot.full{border:2px solid #fff;background:radial-gradient(circle,#fff 0,#ffc3ec 45%,#c58cff 100%);box-shadow:0 0 10px #fff,0 0 16px var(--pink);}
+  .slot.extra{border:2px solid #ffd2a1;background:radial-gradient(circle,#fff 0,#ffc58a 50%,#ff8a3d 100%);box-shadow:0 0 12px #ff9a3c;}
+
+  /* board */
+  .board{
+    width:100%;display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(5px,1.6vw,9px);
+    padding:clamp(8px,2.4vw,14px);border-radius:28px;
+    background:linear-gradient(160deg,rgba(255,255,255,.25),rgba(120,60,200,.25));
+    border:2px solid rgba(255,255,255,.55);
+    box-shadow:0 0 20px rgba(255,160,230,.8),0 0 50px rgba(150,90,255,.6),inset 0 0 30px rgba(255,255,255,.25);
+  }
+  .cell{
+    aspect-ratio:1;border-radius:18px;position:relative;cursor:pointer;padding:0;
+    border:2px solid rgba(255,255,255,.55);color:#fff;font-family:inherit;
+    background:linear-gradient(145deg,rgba(255,255,255,.38),rgba(255,255,255,.1));
+    box-shadow:inset 0 0 10px rgba(255,255,255,.35);
+    display:flex;align-items:center;justify-content:center;
+    transition:transform .15s, background .3s, box-shadow .3s;
+  }
+  .cell:active{transform:scale(.94);}
+  .motes{display:flex;flex-wrap:wrap;justify-content:center;width:70%;line-height:1.05;
+    font-size:clamp(14px,4.6vw,26px);filter:drop-shadow(0 0 4px #fff);transition:opacity .3s;}
+  .motes span{width:50%;text-align:center;}
+  .motes.one span{width:100%;}
+  .cell.next{border-color:#fff;animation:pulse 1.2s ease-in-out infinite;}
+  @keyframes pulse{
+    0%,100%{box-shadow:0 0 6px #fff,0 0 14px var(--pink);}
+    50%{box-shadow:0 0 14px #fff,0 0 30px var(--hot),0 0 44px var(--lilac);}
+  }
+  .cell.visited{background:linear-gradient(145deg,#ff8fd2,#a66bff);box-shadow:0 0 12px #ffb3e6,0 0 22px rgba(170,110,255,.8);}
+  .cell.visited .motes{opacity:.28;}
+  .cell.nope{animation:wiggle .4s;}
+  @keyframes wiggle{25%{transform:rotate(-7deg)}75%{transform:rotate(7deg)}}
+
+  .flower{font-size:clamp(16px,5vw,26px);opacity:.9;}
+
+  .door{
+    background:radial-gradient(circle,rgba(255,255,255,.55) 0,rgba(190,120,255,.6) 55%,rgba(100,40,200,.7) 100%);
+    border-color:#f2d9ff;box-shadow:0 0 18px #e0b3ff,0 0 36px var(--purple);
+  }
+  .door-icon{font-size:clamp(28px,8vw,44px);filter:drop-shadow(0 0 8px #fff);}
+  .need{
+    position:absolute;bottom:3px;left:50%;transform:translateX(-50%);white-space:nowrap;
+    background:#fff;color:var(--purple);border-radius:999px;padding:0 6px;
+    font-size:clamp(10px,2.8vw,14px);font-weight:bold;box-shadow:0 0 8px #fff;
+  }
+  .door.shake{animation:shake .7s;}
+  @keyframes shake{
+    10%,90%{transform:translateX(-3px) rotate(-2deg)}
+    20%,80%{transform:translateX(6px) rotate(3deg)}
+    30%,50%,70%{transform:translateX(-9px) rotate(-4deg)}
+    40%,60%{transform:translateX(9px) rotate(4deg)}
+  }
+  .door.open{background:radial-gradient(circle,#fff 0,#ffe3f6 40%,#d7a8ff 100%);box-shadow:0 0 30px #fff,0 0 60px var(--hot),0 0 90px var(--purple);}
+
+  .fairy{
+    position:absolute;z-index:3;pointer-events:none;font-size:clamp(30px,9vw,50px);
+    filter:drop-shadow(0 0 8px #fff) drop-shadow(0 0 16px var(--pink));
+    animation:float 1.6s ease-in-out infinite;
+  }
+  .fairy.hop{animation:hop .35s ease-out, float 1.6s ease-in-out .35s infinite;}
+  @keyframes float{0%,100%{transform:translateY(-3px)}50%{transform:translateY(4px)}}
+  @keyframes hop{0%{transform:scale(.4) translateY(10px)}70%{transform:scale(1.2) translateY(-6px)}100%{transform:scale(1)}}
+
+  .plus{
+    position:absolute;z-index:4;pointer-events:none;font-weight:bold;font-size:clamp(18px,5vw,26px);
+    text-shadow:0 0 8px #fff,0 0 14px var(--hot);animation:rise 1s ease-out forwards;
+  }
+  @keyframes rise{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-50px) scale(1.3)}}
+
+  /* message */
+  .msg{
+    width:100%;min-height:64px;padding:10px 14px;border-radius:20px;text-align:center;
+    font-size:clamp(18px,4.8vw,24px);line-height:1.3;
+    background:rgba(255,255,255,.2);border:2px solid rgba(255,255,255,.55);
+    box-shadow:var(--glow);backdrop-filter:blur(6px);
+    display:flex;align-items:center;justify-content:center;transition:background .3s;
+  }
+  .msg.warn{background:rgba(255,190,120,.35);text-shadow:0 0 6px rgba(120,40,0,.4);}
+  .msg.good{background:rgba(255,250,180,.35);}
+
+  .controls{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;}
+  .btn{
+    font-family:inherit;font-size:clamp(18px,5vw,22px);color:#fff;cursor:pointer;
+    padding:12px 22px;border-radius:999px;border:2px solid rgba(255,255,255,.8);
+    background:linear-gradient(135deg,var(--hot),var(--purple));
+    box-shadow:0 0 12px #ffb3e6,0 0 26px rgba(150,90,255,.8);
+    text-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s;
+  }
+  .btn:active{transform:scale(.93);}
+  .btn.soft{background:linear-gradient(135deg,rgba(255,255,255,.35),rgba(255,255,255,.15));}
+
+  /* overlays */
+  .overlay{
+    position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px;
+    background:rgba(70,20,130,.5);backdrop-filter:blur(5px);
+  }
+  .overlay.hidden{display:none;}
+  .card{
+    width:min(92vw,420px);text-align:center;padding:26px 20px;border-radius:30px;
+    background:linear-gradient(160deg,#ffb8e3,#c98bf0 55%,#7d4fe0);
+    border:3px solid #fff;box-shadow:0 0 30px #fff,0 0 60px var(--hot);
+    animation:pop .4s ease-out;
+  }
+  @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+  .card .big{font-size:64px;filter:drop-shadow(0 0 12px #fff);animation:float 1.6s ease-in-out infinite;}
+  .card h2{margin:8px 0;font-size:30px;text-shadow:0 0 10px #fff,0 0 20px var(--hot);}
+  .card p{font-size:20px;line-height:1.4;margin:8px 0 18px;}
+
+  .confetti{position:fixed;top:-50px;z-index:30;pointer-events:none;animation:fall linear forwards;}
+  @keyframes fall{to{transform:translateY(110vh) rotate(540deg);opacity:.8}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <h1>🧚‍♀️ The Fairy's Path</h1>
+
+  <div class="topbar">
+    <div class="pill" id="stars">⭐ 0</div>
+    <button class="pill" id="soundBtn" aria-label="Sound on or off">🔊</button>
+  </div>
+
+  <div class="counter">
+    <div class="count-line">✨ <span id="num">0</span> of 12</div>
+    <div class="slots" id="slots"></div>
+  </div>
+
+  <div class="board" id="board"></div>
+
+  <div class="msg" id="msg">Help the fairy reach the magic door!</div>
+
+  <div class="controls">
+    <button class="btn" id="backBtn">↩️ Back</button>
+    <button class="btn soft" id="restartBtn">🔁 Start Over</button>
+    <button class="btn soft" id="newBtn">🌟 New Path</button>
+  </div>
+</div>
+
+<!-- Start screen -->
+<div class="overlay" id="startOverlay">
+  <div class="card">
+    <div class="big">🧚‍♀️</div>
+    <h2>The Fairy's Path</h2>
+    <p>Tap the glowing squares to help the fairy fly.<br>
+       Collect <b>exactly 12</b> sparkles ✨<br>then fly to the magic door 🚪</p>
+    <button class="btn" id="playBtn">Let's Play ✨</button>
+  </div>
+</div>
+
+<!-- Win screen -->
+<div class="overlay hidden" id="winOverlay">
+  <div class="card">
+    <div class="big">🌈</div>
+    <h2>The door is open!</h2>
+    <p>You found exactly <b>12</b> sparkles!<br>You are a magic counter! 💖</p>
+    <button class="btn" id="nextBtn">Next Puzzle ➜</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const N = 5, TARGET = 12;
+  let vals = [], start = 0, door = 0, path = [];
+  let stars = 0, soundOn = true, busy = false, won = false, lastZone = 'under';
+  const cells = [];
+
+  const $ = id => document.getElementById(id);
+  const board = $('board'), msgEl = $('msg'), numEl = $('num'), slotsEl = $('slots');
+
+  const fairy = document.createElement('div');
+  fairy.className = 'fairy';
+  fairy.textContent = '🧚‍♀️';
+
+  /* ---------- helpers ---------- */
+  const rc = i => [Math.floor(i / N), i % N];
+  const adj = (a, b) => { const [r1, c1] = rc(a), [r2, c2] = rc(b); return Math.abs(r1 - r2) + Math.abs(c1 - c2) === 1; };
+  const neigh = i => {
+    const [r, c] = rc(i), o = [];
+    if (r > 0) o.push(i - N); if (r < N - 1) o.push(i + N);
+    if (c > 0) o.push(i - 1); if (c < N - 1) o.push(i + 1);
+    return o;
+  };
+  const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const count = () => path.reduce((s, i) => s + vals[i], 0);
+  const cur = () => path[path.length - 1];
+
+  /* ---------- sound + voice ---------- */
+  let ac = null;
+  function tone(f, d = .25, delay = 0, vol = .15, type = 'sine') {
+    if (!soundOn) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.value = f;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(vol, t + .02);
+      g.gain.exponentialRampToValueAtTime(.001, t + d);
+      o.connect(g); g.connect(ac.destination);
+      o.start(t); o.stop(t + d + .05);
+    } catch (e) {}
+  }
+  const scale = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760, 2093, 2349, 2637];
+
+  let voice = null;
+  function pickVoice() {
+    const vs = speechSynthesis.getVoices();
+    voice = vs.find(v => /^en/i.test(v.lang) && /(female|samantha|karen|victoria|zira|serena|moira|tessa|fiona|libby|sonia)/i.test(v.name))
+         || vs.find(v => /^en/i.test(v.lang)) || null;
+  }
+  if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+  function speak(t) {
+    if (!soundOn || !('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(t);
+    if (voice) u.voice = voice;
+    u.pitch = 1.35; u.rate = .9; u.volume = .95;
+    speechSynthesis.speak(u);
+  }
+
+  function say(text, mood = '', voiceText = null) {
+    msgEl.innerHTML = text;
+    msgEl.className = 'msg' + (mood ? ' ' + mood : '');
+    if (voiceText) speak(voiceText);
+  }
+
+  /* ---------- puzzle generator (always solvable) ---------- */
+  function makePuzzle() {
+    for (let tries = 0; tries < 10000; tries++) {
+      const s = rand(0, 24), d = rand(0, 24);
+      const [r1, c1] = rc(s), [r2, c2] = rc(d);
+      if (Math.abs(r1 - r2) + Math.abs(c1 - c2) < 4) continue;
+
+      const minL = 5, maxL = 9;            // squares between fairy and door
+      const p = [s], seen = new Set([s]);
+      let ok = false;
+      while (p.length - 1 <= maxL) {
+        const c = p[p.length - 1];
+        if (p.length - 1 >= minL && neigh(c).includes(d)) { ok = true; break; }
+        const opts = shuffle(neigh(c).filter(n => !seen.has(n) && n !== d));
+        if (!opts.length) break;
+        p.push(opts[0]); seen.add(opts[0]);
+      }
+      if (!ok) continue;
+
+      const mids = p.slice(1), L = mids.length;
+      const v = Array.from({ length: 25 }, () => rand(1, 3));
+      mids.forEach(m => v[m] = 1);
+      let rem = TARGET - L;                 // spread the rest so the hidden path = 12
+      while (rem > 0) { const m = mids[rand(0, L - 1)]; if (v[m] < 3) { v[m]++; rem--; } }
+      v[s] = 0; v[d] = 0;
+      return { v, s, d };
+    }
+  }
+
+  /* ---------- build board ---------- */
+  function newPuzzle() {
+    const pz = makePuzzle();
+    vals = pz.v; start = pz.s; door = pz.d;
+    path = [start]; won = false; busy = false; lastZone = 'under';
+    board.innerHTML = ''; cells.length = 0;
+
+    for (let i = 0; i < 25; i++) {
+      const b = document.createElement('button');
+      b.className = 'cell';
+      if (i === door) {
+        b.classList.add('door');
+        b.innerHTML = '<span class="door-icon">🚪</span><span class="need">12 ✨</span>';
+        b.setAttribute('aria-label', 'Magic door');
+      } else if (i === start) {
+        b.innerHTML = '<span class="flower">🌸</span>';
+        b.setAttribute('aria-label', 'Fairy start');
+      } else {
+        const n = vals[i];
+        b.innerHTML = `<span class="motes ${n === 1 ? 'one' : ''}">${'<span>✨</span>'.repeat(n)}</span>`;
+        b.setAttribute('aria-label', n + ' sparkles');
+      }
+      b.addEventListener('click', () => tap(i));
+      board.appendChild(b); cells.push(b);
+    }
+    $('winOverlay').classList.add('hidden');
+    update(false);
+    say('Tap a <b>glowing</b> square to fly! Collect exactly <b>12</b> ✨');
+  }
+
+  /* ---------- draw state ---------- */
+  function update(hop = true) {
+    const c = count(), here = cur();
+    cells.forEach((el, i) => {
+      el.classList.toggle('visited', path.includes(i) && i !== start && i !== door);
+      el.classList.toggle('next', !won && !busy && adj(here, i) && !path.includes(i));
+    });
+    cells[here].appendChild(fairy);
+    fairy.classList.remove('hop');
+    if (hop) { void fairy.offsetWidth; fairy.classList.add('hop'); }
+
+    numEl.textContent = c;
+    numEl.className = c === TARGET ? 'exact' : c > TARGET ? 'over' : '';
+    numEl.classList.add('bump'); setTimeout(() => numEl.classList.remove('bump'), 200);
+
+    const total = Math.max(TARGET, c);
+    let html = '';
+    for (let k = 0; k < total; k++) {
+      if (k < c) html += `<div class="slot ${k >= TARGET ? 'extra' : 'full'}">✨</div>`;
+      else html += '<div class="slot"></div>';
+    }
+    slotsEl.innerHTML = html;
+  }
+
+  function floatPlus(i, n) {
+    const p = document.createElement('div');
+    p.className = 'plus'; p.textContent = '+' + n + ' ✨';
+    cells[i].appendChild(p);
+    setTimeout(() => p.remove(), 1000);
+  }
+
+  function nope(i, text, voiceText) {
+    cells[i].classList.remove('nope'); void cells[i].offsetWidth; cells[i].classList.add('nope');
+    tone(330, .15, 0, .1, 'triangle');
+    say(text, 'warn', voiceText);
+  }
+
+  /* ---------- game logic ---------- */
+  function tap(i) {
+    if (busy || won) return;
+    const here = cur();
+
+    if (i === here) { goBack(); return; }                                   // tap fairy = step back
+    if (path.length > 1 && i === path[path.length - 2]) { goBack(); return; } // tap previous square = step back
+    if (path.includes(i)) { nope(i, 'The fairy already flew there! Pick a <b>glowing</b> square.', 'Pick a glowing square!'); return; }
+    if (!adj(here, i)) { nope(i, 'Too far! Tap a <b>glowing</b> square next to the fairy.', 'Tap a glowing square next to the fairy!'); return; }
+
+    path.push(i);
+    if (i === door) { update(); checkDoor(); return; }
+
+    const c = count();
+    floatPlus(i, vals[i]);
+    tone(scale[Math.min(c, 12)], .3); tone(scale[Math.min(c, 12)] * 1.5, .25, .08, .07);
+    update();
+
+    let zone = c < TARGET ? 'under' : c === TARGET ? 'exact' : 'over';
+    if (zone === 'exact') {
+      say('<b>12 sparkles!</b> 🎉 Now fly to the magic door 🚪', 'good', 'Twelve! Now fly to the magic door!');
+    } else if (zone === 'over') {
+      say(`Oops, <b>${c}</b> is too many! Tap <b>↩️ Back</b> to try another way.`, 'warn',
+          lastZone !== 'over' ? `${c}. Oops, too many! Let's go back.` : String(c));
+    } else {
+      say(`<b>${c}</b> sparkles! You need <b>${TARGET - c}</b> more ✨`, '', String(c));
+    }
+    lastZone = zone;
+  }
+
+  function goBack() {
+    if (path.length <= 1 || busy || won) return;
+    path.pop();
+    tone(440, .15, 0, .08);
+    update();
+    const c = count();
+    lastZone = c < TARGET ? 'under' : c === TARGET ? 'exact' : 'over';
+    if (c === TARGET) say('<b>12 sparkles!</b> Now fly to the door 🚪', 'good');
+    else if (c > TARGET) say(`<b>${c}</b> is still too many. Go back again ↩️`, 'warn');
+    else say(`Back to <b>${c}</b>. You need <b>${TARGET - c}</b> more ✨`);
+  }
+
+  function checkDoor() {
+    const c = count();
+    const d = cells[door];
+    if (c === TARGET) { win(); return; }
+
+    busy = true;
+    d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake');
+    tone(392, .3, 0, .12, 'triangle'); tone(330, .4, .25, .12, 'triangle');
+    say(`Almost! We need <b>exactly 12!</b><br><small>You have ${c}.</small>`, 'warn',
+        'Almost! We need exactly twelve!');
+    update(false);
+
+    setTimeout(() => {
+      path.pop();                 // fairy steps back off the door
+      busy = false;
+      update();
+      if (c < TARGET) say(`You have <b>${c}</b>. Find <b>${TARGET - c}</b> more ✨ before the door!`);
+      else say(`You have <b>${c}</b>. That's too many — tap <b>↩️ Back</b> and try a new way.`, 'warn');
+    }, 1700);
+  }
+
+  function win() {
+    won = true;
+    const d = cells[door];
+    d.classList.add('open');
+    d.querySelector('.door-icon').textContent = '🌈';
+    stars++; $('stars').textContent = '⭐ ' + stars;
+    update();
+    [0, 4, 7, 12].forEach((s, k) => tone(523 * Math.pow(2, s / 12), .5, k * .12, .15));
+    tone(2093, .8, .55, .08);
+    say('🎉 Hooray! The magic door is open! 🎉', 'good',
+        'Hooray! You collected exactly twelve sparkles! The magic door is open!');
+    confetti();
+    setTimeout(() => $('winOverlay').classList.remove('hidden'), 1500);
+  }
+
+  function confetti() {
+    const bits = ['💖', '✨', '🌟', '💜', '🦋', '🌸', '⭐'];
+    for (let k = 0; k < 45; k++) {
+      const s = document.createElement('div');
+      s.className = 'confetti';
+      s.textContent = bits[k % bits.length];
+      s.style.left = Math.random() * 100 + 'vw';
+      s.style.fontSize = (18 + Math.random() * 22) + 'px';
+      const dur = 2.2 + Math.random() * 2;
+      s.style.animationDuration = dur + 's';
+      s.style.animationDelay = Math.random() * .6 + 's';
+      document.body.appendChild(s);
+      setTimeout(() => s.remove(), (dur + .7) * 1000);
+    }
+  }
+
+  /* ---------- background twinkles ---------- */
+  for (let k = 0; k < 28; k++) {
+    const s = document.createElement('div');
+    s.className = 'bg-star';
+    s.textContent = Math.random() < .5 ? '✦' : '✧';
+    s.style.left = Math.random() * 100 + 'vw';
+    s.style.top = Math.random() * 100 + 'vh';
+    s.style.fontSize = (8 + Math.random() * 18) + 'px';
+    s.style.animationDelay = (Math.random() * 3) + 's';
+    s.style.animationDuration = (2 + Math.random() * 3) + 's';
+    document.body.appendChild(s);
+  }
+
+  /* ---------- buttons ---------- */
+  $('backBtn').onclick = goBack;
+  $('restartBtn').onclick = () => {
+    if (busy || won) return;
+    path = [start]; lastZone = 'under'; update();
+    say('Fresh start! Tap a <b>glowing</b> square ✨', '', 'Fresh start!');
+  };
+  $('newBtn').onclick = () => { if (!busy) newPuzzle(); };
+  $('nextBtn').onclick = () => { newPuzzle(); speak('Here is a new path!'); };
+  $('soundBtn').onclick = () => {
+    soundOn = !soundOn;
+    $('soundBtn').textContent = soundOn ? '🔊' : '🔇';
+    if (!soundOn && 'speechSynthesis' in window) speechSynthesis.cancel();
+  };
+  $('playBtn').onclick = () => {
+    $('startOverlay').classList.add('hidden');
+    tone(784, .3); tone(1047, .4, .12);
+    speak('Help the fairy collect exactly twelve sparkles, then fly to the magic door! Tap a glowing square.');
+  };
+
+  newPuzzle();
+})();
+</script>
+</body>
+</html>

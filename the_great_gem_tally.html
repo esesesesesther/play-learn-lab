@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>The Great Gem Tally</title>
+  <!-- Load Google Fonts: Fredoka for friendly, rounded child-accessible typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Custom Theme & Game Animations */
+    :root {
+      --bg-top: #18082b;
+      --bg-mid: #3a125c;
+      --bg-bottom: #8e2c6c;
+      --pink-glow: #ff4fa3;
+      --purple-glow: #a855f7;
+      --blue-glow: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bottom) 100%);
+      color: #ffffff;
+    }
+
+    /* Mystical Cave Vignette & Sparkle Backdrop */
+    .cave-backdrop {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 20% 25%, rgba(255, 105, 180, 0.16) 0%, transparent 45%),
+        radial-gradient(circle at 80% 35%, rgba(168, 85, 247, 0.18) 0%, transparent 45%),
+        radial-gradient(circle at 50% 85%, rgba(255, 166, 210, 0.22) 0%, transparent 55%);
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.25; transform: scale(0.85); }
+      50% { opacity: 0.95; transform: scale(1.25); }
+    }
+
+    .cave-star {
+      position: absolute;
+      border-radius: 9999px;
+      background: #fff;
+      box-shadow: 0 0 8px 2px rgba(255, 214, 246, 0.8);
+      animation: twinkle var(--dur, 3s) ease-in-out infinite;
+      animation-delay: var(--delay, 0s);
+    }
+
+    /* Falling Gem Styling & Gentle Sway */
+    @keyframes gemFloat {
+      0%, 100% { transform: rotate(-6deg) scale(1); }
+      50% { transform: rotate(6deg) scale(1.05); }
+    }
+
+    .falling-gem {
+      position: absolute;
+      cursor: pointer;
+      z-index: 20;
+      padding: 12px; /* Generous touch target for 6-year-old fingers */
+      margin: -12px;
+      touch-action: manipulation;
+      transition: transform 0.1s ease;
+    }
+
+    .falling-gem:active {
+      transform: scale(0.9);
+    }
+
+    .falling-gem-inner {
+      animation: gemFloat 2.4s ease-in-out infinite;
+      filter: drop-shadow(0 0 12px var(--gem-shadow, rgba(255, 255, 255, 0.7)));
+    }
+
+    /* Sparkle Burst Particle */
+    @keyframes burstParticle {
+      0% {
+        opacity: 1;
+        transform: translate(0, 0) scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(var(--tx), var(--ty)) scale(0.2);
+      }
+    }
+
+    .sparkle-particle {
+      position: fixed;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 40;
+      animation: burstParticle 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Flying Gem into Jar Animation */
+    @keyframes popInJar {
+      0% { transform: scale(0) rotate(-25deg); opacity: 0; }
+      70% { transform: scale(1.2) rotate(8deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    .jar-gem-item {
+      animation: popInJar 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes jarPulse {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+
+    .jar-bounce {
+      animation: jarPulse 0.35s ease;
+    }
+
+    /* Glass Jar Aesthetics */
+    .glass-jar {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.06) 50%, rgba(255, 255, 255, 0.16) 100%);
+      border: 3px solid rgba(255, 255, 255, 0.45);
+      box-shadow:
+        inset 0 0 20px rgba(255, 255, 255, 0.18),
+        0 8px 25px rgba(17, 5, 34, 0.45);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    .jar-lid {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0.2) 100%);
+      border: 2px solid rgba(255, 255, 255, 0.55);
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
+    }
+
+    /* Pure CSS Bar Chart Transitions */
+    .chart-bar {
+      transition: height 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .chart-bar::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 12%;
+      width: 22%;
+      height: 100%;
+      background: linear-gradient(180deg, rgba(255,255,255,0.45) 0%, rgba(255,255,255,0.05) 100%);
+      border-radius: 999px;
+    }
+
+    /* Big Bubbly Buttons */
+    .bubble-btn {
+      transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.15s ease, background-color 0.2s ease;
+      box-shadow: 0 6px 0 rgba(22, 7, 41, 0.55), 0 10px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .bubble-btn:hover:not(:disabled) {
+      transform: translateY(-3px) scale(1.02);
+    }
+
+    .bubble-btn:active:not(:disabled) {
+      transform: translateY(3px) scale(0.98);
+      box-shadow: 0 2px 0 rgba(22, 7, 41, 0.55), 0 4px 10px rgba(0, 0, 0, 0.3);
+    }
+
+    @keyframes shakeGentle {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      50% { transform: translateX(8px); }
+      75% { transform: translateX(-5px); }
+    }
+
+    .shake-wrong {
+      animation: shakeGentle 0.4s ease;
+    }
+
+    @keyframes celebratePop {
+      0% { transform: scale(0.9); }
+      50% { transform: scale(1.06); }
+      100% { transform: scale(1); }
+    }
+
+    .celebrate-correct {
+      animation: celebratePop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+  </style>
+</head>
+<body class="relative flex flex-col justify-between">
+
+  <!-- Mystical Cave Backdrop & Stalactites -->
+  <div class="cave-backdrop" id="cave-backdrop">
+    <!-- Top Stalactite Silhouettes -->
+    <svg class="w-full h-16 sm:h-24 opacity-45" viewBox="0 0 1200 120" preserveAspectRatio="none">
+      <path d="M0,0 L1200,0 L1200,25 L1140,85 L1090,20 L1020,105 L960,15 L880,75 L820,25 L730,115 L660,20 L580,80 L510,18 L430,95 L360,22 L280,70 L210,15 L140,100 L70,22 L25,65 L0,20 Z" fill="#0d031a" />
+    </svg>
+  </div>
+
+  <!-- Top Header Bar -->
+  <header class="relative z-30 flex items-center justify-between px-3 sm:px-6 pt-3 pb-2">
+    <div class="flex items-center gap-2 bg-purple-950/75 border-2 border-pink-400/40 rounded-full px-3 sm:px-5 py-1.5 shadow-lg backdrop-blur-md">
+      <span class="text-xl sm:text-2xl">💎</span>
+      <h1 class="text-base sm:text-xl md:text-2xl font-bold tracking-wide text-pink-100 drop-shadow">
+        The Great Gem Tally
+      </h1>
+    </div>
+
+    <!-- Progress Counter & Sound Toggle -->
+    <div class="flex items-center gap-2 sm:gap-3">
+      <div id="progress-pill" class="bg-purple-950/80 border-2 border-fuchsia-400/50 rounded-full px-3 sm:px-5 py-1.5 shadow-lg backdrop-blur-md flex items-center gap-2">
+        <span class="text-xs sm:text-base font-semibold text-pink-200">Gems Caught:</span>
+        <span id="total-caught-display" class="text-base sm:text-xl font-bold text-yellow-300">0 / 20</span>
+      </div>
+
+      <button id="sound-toggle-btn" aria-label="Toggle Sound" class="bubble-btn bg-purple-900/90 hover:bg-purple-800 border-2 border-pink-300/50 rounded-full w-10 h-10 sm:w-12 sm:h-12 flex items-center justify-center text-lg sm:text-xl cursor-pointer">
+        🔊
+      </button>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       PHASE 1: FALLING GEMS & DATA COLLECTION JARS
+       ========================================================= -->
+  <main id="phase-1-screen" class="relative z-10 flex-1 flex flex-col justify-between w-full h-full overflow-hidden">
+    
+    <!-- Helper Banner at Top -->
+    <div class="text-center px-4 pt-1 pointer-events-none">
+      <span class="inline-block bg-black/35 border border-pink-300/30 rounded-full px-4 py-1 text-sm sm:text-lg text-pink-100 font-medium shadow">
+        Tap the glowing gems to fill your jars! ✨
+      </span>
+    </div>
+
+    <!-- Playfield where gems fall -->
+    <div id="gem-playfield" class="relative flex-1 w-full overflow-hidden">
+      <!-- Dynamic falling gems spawn here -->
+    </div>
+
+    <!-- Bottom Jars Container -->
+    <section aria-label="Gem Collection Jars" class="relative z-30 w-full max-w-4xl mx-auto px-2 sm:px-6 pb-3 sm:pb-5 pt-2">
+      <div class="grid grid-cols-3 gap-2 sm:gap-6 items-end">
+        
+        <!-- PINK JAR -->
+        <div id="jar-card-pink" class="flex flex-col items-center">
+          <div class="jar-lid w-20 sm:w-28 h-3 sm:h-4 rounded-t-lg mb-0.5"></div>
+          <div class="glass-jar w-full max-w-[155px] h-28 sm:h-36 rounded-b-3xl rounded-t-xl p-2 flex flex-col justify-end relative overflow-hidden border-pink-300/60" style="box-shadow: 0 0 22px rgba(255, 79, 163, 0.35), inset 0 0 16px rgba(255, 79, 163, 0.25);">
+            <!-- Stacked Mini Gems Inside Jar -->
+            <div id="jar-gems-pink" class="flex flex-wrap-reverse justify-center content-start gap-0.5 sm:gap-1 w-full h-full overflow-hidden"></div>
+          </div>
+          <div class="mt-1.5 flex items-center gap-1.5 bg-pink-600/85 border-2 border-pink-200/70 rounded-full px-3 sm:px-4 py-0.5 sm:py-1 shadow-md">
+            <span class="text-xs sm:text-base font-bold text-white">Pink:</span>
+            <span id="count-pink" class="text-base sm:text-xl font-bold text-yellow-200">0</span>
+          </div>
+        </div>
+
+        <!-- PURPLE JAR -->
+        <div id="jar-card-purple" class="flex flex-col items-center">
+          <div class="jar-lid w-20 sm:w-28 h-3 sm:h-4 rounded-t-lg mb-0.5"></div>
+          <div class="glass-jar w-full max-w-[155px] h-28 sm:h-36 rounded-b-3xl rounded-t-xl p-2 flex flex-col justify-end relative overflow-hidden border-purple-300/60" style="box-shadow: 0 0 22px rgba(168, 85, 247, 0.4), inset 0 0 16px rgba(168, 85, 247, 0.25);">
+            <div id="jar-gems-purple" class="flex flex-wrap-reverse justify-center content-start gap-0.5 sm:gap-1 w-full h-full overflow-hidden"></div>
+          </div>
+          <div class="mt-1.5 flex items-center gap-1.5 bg-purple-600/85 border-2 border-purple-200/70 rounded-full px-3 sm:px-4 py-0.5 sm:py-1 shadow-md">
+            <span class="text-xs sm:text-base font-bold text-white">Purple:</span>
+            <span id="count-purple" class="text-base sm:text-xl font-bold text-yellow-200">0</span>
+          </div>
+        </div>
+
+        <!-- BLUE JAR -->
+        <div id="jar-card-blue" class="flex flex-col items-center">
+          <div class="jar-lid w-20 sm:w-28 h-3 sm:h-4 rounded-t-lg mb-0.5"></div>
+          <div class="glass-jar w-full max-w-[155px] h-28 sm:h-36 rounded-b-3xl rounded-t-xl p-2 flex flex-col justify-end relative overflow-hidden border-sky-300/60" style="box-shadow: 0 0 22px rgba(56, 189, 248, 0.38), inset 0 0 16px rgba(56, 189, 248, 0.25);">
+            <div id="jar-gems-blue" class="flex flex-wrap-reverse justify-center content-start gap-0.5 sm:gap-1 w-full h-full overflow-hidden"></div>
+          </div>
+          <div class="mt-1.5 flex items-center gap-1.5 bg-sky-600/85 border-2 border-sky-200/70 rounded-full px-3 sm:px-4 py-0.5 sm:py-1 shadow-md">
+            <span class="text-xs sm:text-base font-bold text-white">Blue:</span>
+            <span id="count-blue" class="text-base sm:text-xl font-bold text-yellow-200">0</span>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       PHASE 2: BAR CHART & DATA READING CHALLENGE
+       ========================================================= -->
+  <main id="phase-2-screen" class="hidden relative z-20 flex-1 w-full max-w-4xl mx-auto px-3 sm:px-6 pb-4 pt-1 flex-col justify-between overflow-y-auto">
+    
+    <!-- Card Container -->
+    <div class="bg-purple-950/80 border-2 border-pink-300/45 rounded-3xl p-3 sm:p-6 shadow-2xl backdrop-blur-md flex flex-col justify-between flex-1 my-auto">
+      
+      <!-- Chart Title -->
+      <div class="text-center mb-2">
+        <h2 class="text-xl sm:text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-pink-200 via-yellow-200 to-sky-200">
+          Your Magical Gem Chart! ✨
+        </h2>
+        <p class="text-xs sm:text-base text-pink-200/90">Look at the bars to see how many gems you caught!</p>
+      </div>
+
+      <!-- Pure HTML/CSS Proportional Bar Chart -->
+      <div class="w-full max-w-xl mx-auto bg-black/30 border-2 border-purple-400/30 rounded-2xl p-3 sm:p-5 mb-3">
+        <!-- Chart Plot Area (Fixed height container for proportional bars) -->
+        <div class="relative h-40 sm:h-52 flex items-end justify-around gap-4 sm:gap-8 px-2 sm:px-6 border-b-4 border-pink-200/60">
+          
+          <!-- Subtle Horizontal Grid Lines -->
+          <div class="absolute inset-x-0 bottom-1/4 border-t border-dashed border-white/15 pointer-events-none"></div>
+          <div class="absolute inset-x-0 bottom-2/4 border-t border-dashed border-white/15 pointer-events-none"></div>
+          <div class="absolute inset-x-0 bottom-3/4 border-t border-dashed border-white/15 pointer-events-none"></div>
+
+          <!-- PINK BAR COLUMN -->
+          <div class="flex flex-col items-center justify-end h-full w-20 sm:w-28 z-10">
+            <span id="bar-label-pink" class="text-lg sm:text-2xl font-bold text-pink-200 mb-1 drop-shadow">0</span>
+            <div id="bar-fill-pink" class="chart-bar w-full rounded-t-2xl border-2 border-pink-200/80" style="height: 0%; background: linear-gradient(180deg, #ff7ac0 0%, #db2777 100%); box-shadow: 0 0 18px rgba(255, 79, 163, 0.6);"></div>
+          </div>
+
+          <!-- PURPLE BAR COLUMN -->
+          <div class="flex flex-col items-center justify-end h-full w-20 sm:w-28 z-10">
+            <span id="bar-label-purple" class="text-lg sm:text-2xl font-bold text-purple-200 mb-1 drop-shadow">0</span>
+            <div id="bar-fill-purple" class="chart-bar w-full rounded-t-2xl border-2 border-purple-200/80" style="height: 0%; background: linear-gradient(180deg, #c084fc 0%, #7e22ce 100%); box-shadow: 0 0 18px rgba(168, 85, 247, 0.6);"></div>
+          </div>
+
+          <!-- BLUE BAR COLUMN -->
+          <div class="flex flex-col items-center justify-end h-full w-20 sm:w-28 z-10">
+            <span id="bar-label-blue" class="text-lg sm:text-2xl font-bold text-sky-200 mb-1 drop-shadow">0</span>
+            <div id="bar-fill-blue" class="chart-bar w-full rounded-t-2xl border-2 border-sky-200/80" style="height: 0%; background: linear-gradient(180deg, #7dd3fc 0%, #0284c7 100%); box-shadow: 0 0 18px rgba(56, 189, 248, 0.6);"></div>
+          </div>
+        </div>
+
+        <!-- X-Axis Icons & Labels -->
+        <div class="flex items-center justify-around gap-4 sm:gap-8 px-2 sm:px-6 pt-2">
+          <div class="flex flex-col items-center w-20 sm:w-28">
+            <div id="chart-icon-pink" class="w-7 h-7 sm:w-9 sm:h-9"></div>
+            <span class="text-sm sm:text-lg font-bold text-pink-200 mt-0.5">Pink</span>
+          </div>
+          <div class="flex flex-col items-center w-20 sm:w-28">
+            <div id="chart-icon-purple" class="w-7 h-7 sm:w-9 sm:h-9"></div>
+            <span class="text-sm sm:text-lg font-bold text-purple-200 mt-0.5">Purple</span>
+          </div>
+          <div class="flex flex-col items-center w-20 sm:w-28">
+            <div id="chart-icon-blue" class="w-7 h-7 sm:w-9 sm:h-9"></div>
+            <span class="text-sm sm:text-lg font-bold text-sky-200 mt-0.5">Blue</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Data Reading Question & Answer Choices -->
+      <div class="w-full max-w-2xl mx-auto text-center">
+        <div class="inline-block bg-fuchsia-900/60 border border-pink-300/40 rounded-full px-3 py-0.5 text-xs sm:text-sm font-semibold text-yellow-200 mb-1.5">
+          <span id="question-badge">Question 1 of 3</span>
+        </div>
+
+        <h3 id="question-text" class="text-lg sm:text-2xl font-bold text-white mb-3 sm:mb-4 leading-snug px-2">
+          Loading question...
+        </h3>
+
+        <!-- Multiple Choice Buttons Grid -->
+        <div id="answers-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4 max-w-xl mx-auto mb-3">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Encouraging Feedback Message -->
+        <div id="feedback-box" class="min-h-[44px] flex items-center justify-center">
+          <p id="feedback-text" class="text-base sm:text-xl font-bold text-yellow-200"></p>
+        </div>
+
+        <!-- Bottom Action Buttons (Next Question / Play Again) -->
+        <div class="flex flex-wrap items-center justify-center gap-3 mt-1">
+          <button id="next-question-btn" class="hidden bubble-btn bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-purple-950 font-bold text-base sm:text-xl px-6 py-2.5 rounded-full border-2 border-yellow-100 cursor-pointer">
+            Next Question ➜
+          </button>
+
+          <button id="play-again-btn" class="bubble-btn bg-gradient-to-r from-pink-500 via-fuchsia-500 to-purple-600 hover:from-pink-400 hover:to-purple-500 text-white font-bold text-base sm:text-xl px-7 py-2.5 rounded-full border-2 border-pink-200 cursor-pointer">
+            ✨ Play Again!
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    /**
+     * ============================================================================
+     * THE GREAT GEM TALLY - Educational Game Logic
+     * Designed for 6-year-old learners (Data Collection & Bar Chart Reading)
+     * ============================================================================
+     */
+
+    // --- 1. GAME CONFIGURATION & STATE ---
+    const TARGET_TOTAL_GEMS = 20;
+    const GEM_TYPES = ['pink', 'purple', 'blue'];
+
+    const GEM_META = {
+      pink: {
+        label: 'Pink',
+        primary: '#ff4fa3',
+        light: '#ffb3d9',
+        dark: '#be185d',
+        shadow: 'rgba(255, 79, 163, 0.85)'
+      },
+      purple: {
+        label: 'Purple',
+        primary: '#a855f7',
+        light: '#e9d5ff',
+        dark: '#6b21a8',
+        shadow: 'rgba(168, 85, 247, 0.85)'
+      },
+      blue: {
+        label: 'Blue',
+        primary: '#38bdf8',
+        light: '#bae6fd',
+        dark: '#0369a1',
+        shadow: 'rgba(56, 189, 248, 0.85)'
+      }
+    };
+
+    const state = {
+      phase: 1,
+      counts: { pink: 0, purple: 0, blue: 0 },
+      totalCaught: 0,
+      activeGems: [],
+      lastSpawnTime: 0,
+      animationFrameId: null,
+      lastFrameTime: 0,
+      isMuted: false,
+      questions: [],
+      currentQuestionIndex: 0,
+      questionAnswered: false
+    };
+
+    // --- 2. WEB AUDIO API MAGICAL SOUND SYNTHESIZER ---
+    const SoundFX = (() => {
+      let ctx = null;
+
+      function getContext() {
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume();
+        }
+        return ctx;
+      }
+
+      function playTone(freq, type = 'sine', duration = 0.25, delay = 0, volume = 0.18) {
+        if (state.isMuted) return;
+        try {
+          const audioCtx = getContext();
+          if (!audioCtx) return;
+
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+
+          gain.gain.setValueAtTime(0.001, audioCtx.currentTime + delay);
+          gain.gain.exponentialRampToValueAtTime(volume, audioCtx.currentTime + delay + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          osc.start(audioCtx.currentTime + delay);
+          osc.stop(audioCtx.currentTime + delay + duration + 0.02);
+        } catch (e) {
+          // Silently ignore audio errors on restricted devices
+        }
+      }
+
+      return {
+        catchGem(color) {
+          // Distinct magical chime pitch per gem color
+          const baseFreq = color === 'pink' ? 659.25 : color === 'purple' ? 587.33 : 523.25;
+          playTone(baseFreq, 'sine', 0.22, 0, 0.18);
+          playTone(baseFreq * 1.5, 'triangle', 0.28, 0.06, 0.12);
+        },
+        phaseComplete() {
+          // Sparkling ascending arpeggio fanfare
+          const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51];
+          notes.forEach((n, idx) => {
+            playTone(n, 'triangle', 0.35, idx * 0.09, 0.18);
+          });
+        },
+        correctAnswer() {
+          // Happy celebratory chime
+          playTone(587.33, 'sine', 0.2, 0, 0.2);
+          playTone(739.99, 'sine', 0.2, 0.1, 0.2);
+          playTone(880.00, 'triangle', 0.4, 0.2, 0.22);
+        },
+        gentleTryAgain() {
+          // Soft warm low marimba-like nudge
+          playTone(330, 'sine', 0.22, 0, 0.15);
+          playTone(293.66, 'sine', 0.28, 0.12, 0.15);
+        }
+      };
+    })();
+
+    // --- 3. INLINE SVG GEM GENERATOR ---
+    function createGemSVG(color, sizeClass = 'w-14 h-14 sm:w-16 sm:h-16') {
+      const m = GEM_META[color];
+      // Distinct facet shapes for each color so they are visually recognizable even beyond color
+      if (color === 'pink') {
+        // Brilliant Diamond Cut
+        return `
+          <svg class="${sizeClass}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="18,10 46,10 58,26 32,56 6,26" fill="${m.primary}" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round"/>
+            <polygon points="18,10 46,10 40,26 24,26" fill="${m.light}" opacity="0.85"/>
+            <polygon points="6,26 24,26 32,56" fill="${m.dark}" opacity="0.55"/>
+            <polygon points="58,26 40,26 32,56" fill="${m.dark}" opacity="0.35"/>
+            <polygon points="24,26 40,26 32,56" fill="${m.light}" opacity="0.45"/>
+            <circle cx="22" cy="18" r="2.5" fill="#ffffff"/>
+          </svg>
+        `;
+      } else if (color === 'purple') {
+        // Hexagon Crystal Cut
+        return `
+          <svg class="${sizeClass}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="32,6 54,19 54,45 32,58 10,45 10,19" fill="${m.primary}" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round"/>
+            <polygon points="32,14 46,22 46,42 32,50 18,42 18,22" fill="${m.light}" opacity="0.55"/>
+            <polygon points="32,6 54,19 46,22 32,14" fill="#ffffff" opacity="0.6"/>
+            <polygon points="32,50 46,42 54,45 32,58 10,45 18,42" fill="${m.dark}" opacity="0.5"/>
+            <circle cx="24" cy="21" r="2.5" fill="#ffffff"/>
+          </svg>
+        `;
+      } else {
+        // Teardrop / Oval Royal Sapphire Cut
+        return `
+          <svg class="${sizeClass}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="32,6 52,28 32,58 12,28" fill="${m.primary}" stroke="#ffffff" stroke-width="2.5" stroke-linejoin="round"/>
+            <polygon points="32,14 44,28 32,48 20,28" fill="${m.light}" opacity="0.65"/>
+            <polygon points="32,6 52,28 44,28 32,14" fill="#ffffff" opacity="0.65"/>
+            <polygon points="12,28 20,28 32,48 32,58" fill="${m.dark}" opacity="0.45"/>
+            <circle cx="25" cy="23" r="2.5" fill="#ffffff"/>
+          </svg>
+        `;
+      }
+    }
+
+    // --- 4. CAVE TWINKLING STARS BACKGROUND ---
+    function initCaveSparkles() {
+      const backdrop = document.getElementById('cave-backdrop');
+      for (let i = 0; i < 28; i++) {
+        const star = document.createElement('div');
+        star.className = 'cave-star';
+        const size = Math.random() * 4 + 2;
+        star.style.width = `${size}px`;
+        star.style.height = `${size}px`;
+        star.style.left = `${Math.random() * 100}%`;
+        star.style.top = `${Math.random() * 85}%`;
+        star.style.setProperty('--dur', `${(Math.random() * 2.5 + 2).toFixed(1)}s`);
+        star.style.setProperty('--delay', `${(Math.random() * 3).toFixed(1)}s`);
+        backdrop.appendChild(star);
+      }
+    }
+
+    // --- 5. SPARKLE BURST VISUAL EFFECT ---
+    function createSparkleBurst(x, y, color) {
+      const meta = GEM_META[color];
+      const colors = [meta.primary, meta.light, '#ffffff', '#fde047'];
+      for (let i = 0; i < 10; i++) {
+        const p = document.createElement('div');
+        p.className = 'sparkle-particle';
+        const angle = (Math.PI * 2 * i) / 10 + (Math.random() * 0.4);
+        const distance = 35 + Math.random() * 40;
+        p.style.left = `${x - 6}px`;
+        p.style.top = `${y - 6}px`;
+        p.style.backgroundColor = colors[i % colors.length];
+        p.style.boxShadow = `0 0 8px ${meta.primary}`;
+        p.style.setProperty('--tx', `${Math.cos(angle) * distance}px`);
+        p.style.setProperty('--ty', `${Math.sin(angle) * distance}px`);
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 600);
+      }
+    }
+
+    // --- 6. PHASE 1: FALLING GEMS & COLLECTION ---
+    const playfield = document.getElementById('gem-playfield');
+
+    function spawnFallingGem() {
+      if (state.phase !== 1 || state.totalCaught >= TARGET_TOTAL_GEMS) return;
+
+      const fieldRect = playfield.getBoundingClientRect();
+      if (fieldRect.width <= 0) return;
+
+      const color = GEM_TYPES[Math.floor(Math.random() * GEM_TYPES.length)];
+      const gemSize = window.innerWidth < 640 ? 58 : 68;
+      const padding = 24;
+      const maxX = Math.max(padding, fieldRect.width - gemSize - padding);
+      const startX = padding + Math.random() * (maxX - padding);
+
+      const el = document.createElement('div');
+      el.className = 'falling-gem';
+      el.style.left = `${startX}px`;
+      el.style.top = `-70px`;
+      el.style.setProperty('--gem-shadow', GEM_META[color].shadow);
+      el.innerHTML = `<div class="falling-gem-inner">${createGemSVG(color, 'w-14 h-14 sm:w-16 sm:h-16')}</div>`;
+
+      // Slow, child-friendly fall speed (65 to 95 pixels per second)
+      const speed = 65 + Math.random() * 30;
+      const swayPhase = Math.random() * Math.PI * 2;
+
+      const gemObj = {
+        id: Math.random().toString(36).slice(2),
+        color,
+        el,
+        x: startX,
+        y: -70,
+        speed,
+        swayPhase,
+        caught: false
+      };
+
+      const handleCatch = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (gemObj.caught || state.phase !== 1 || state.totalCaught >= TARGET_TOTAL_GEMS) return;
+        gemObj.caught = true;
+
+        const rect = el.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+
+        el.remove();
+        state.activeGems = state.activeGems.filter(g => g.id !== gemObj.id);
+        collectGem(color, centerX, centerY);
+      };
+
+      // Support both pointerdown (instant touch/mouse response) and click
+      el.addEventListener('pointerdown', handleCatch);
+
+      playfield.appendChild(el);
+      state.activeGems.push(gemObj);
+    }
+
+    function collectGem(color, x, y) {
+      state.counts[color]++;
+      state.totalCaught++;
+
+      SoundFX.catchGem(color);
+      createSparkleBurst(x, y, color);
+
+      // Update counters
+      document.getElementById(`count-${color}`).textContent = state.counts[color];
+      document.getElementById('total-caught-display').textContent = `${state.totalCaught} / ${TARGET_TOTAL_GEMS}`;
+
+      // Add visual mini-gem inside the corresponding glass jar
+      const jarContainer = document.getElementById(`jar-gems-${color}`);
+      const miniGem = document.createElement('div');
+      miniGem.className = 'jar-gem-item';
+      miniGem.innerHTML = createGemSVG(color, 'w-5 h-5 sm:w-6 sm:h-6');
+      jarContainer.appendChild(miniGem);
+
+      // Gentle bounce on the jar card
+      const jarCard = document.getElementById(`jar-card-${color}`);
+      jarCard.classList.remove('jar-bounce');
+      void jarCard.offsetWidth; // trigger reflow
+      jarCard.classList.add('jar-bounce');
+
+      // Check if 20 gems have been collected
+      if (state.totalCaught >= TARGET_TOTAL_GEMS) {
+        setTimeout(() => {
+          transitionToPhase2();
+        }, 550);
+      }
+    }
+
+    function gameLoop(timestamp) {
+      if (state.phase !== 1) return;
+
+      if (!state.lastFrameTime) state.lastFrameTime = timestamp;
+      const dt = Math.min((timestamp - state.lastFrameTime) / 1000, 0.1);
+      state.lastFrameTime = timestamp;
+
+      // Spawn a new gem every ~0.85 seconds, keeping up to 6 on screen
+      if (timestamp - state.lastSpawnTime > 850 && state.activeGems.length < 6) {
+        spawnFallingGem();
+        state.lastSpawnTime = timestamp;
+      }
+
+      const fieldHeight = playfield.getBoundingClientRect().height;
+
+      for (let i = state.activeGems.length - 1; i >= 0; i--) {
+        const g = state.activeGems[i];
+        g.y += g.speed * dt;
+        const swayOffset = Math.sin(timestamp / 450 + g.swayPhase) * 14;
+        g.el.style.transform = `translate3d(${swayOffset}px, ${g.y}px, 0)`;
+        g.el.style.top = '0px';
+
+        // Remove gem if it drifts past the bottom of the playfield
+        if (g.y > fieldHeight + 40) {
+          g.el.remove();
+          state.activeGems.splice(i, 1);
+        }
+      }
+
+      state.animationFrameId = requestAnimationFrame(gameLoop);
+    }
+
+    // --- 7. PHASE 2: BAR CHART & DYNAMIC DATA QUESTIONS ---
+    function transitionToPhase2() {
+      state.phase = 2;
+      if (state.animationFrameId) cancelAnimationFrame(state.animationFrameId);
+
+      // Clear remaining falling gems
+      playfield.innerHTML = '';
+      state.activeGems = [];
+
+      SoundFX.phaseComplete();
+
+      // Switch screens
+      document.getElementById('phase-1-screen').classList.add('hidden');
+      const phase2 = document.getElementById('phase-2-screen');
+      phase2.classList.remove('hidden');
+      phase2.classList.add('flex');
+
+      // Populate X-axis gem icons
+      GEM_TYPES.forEach(color => {
+        document.getElementById(`chart-icon-${color}`).innerHTML = createGemSVG(color, 'w-full h-full');
+      });
+
+      // Animate Bar Chart Heights proportionally
+      const maxCount = Math.max(state.counts.pink, state.counts.purple, state.counts.blue, 1);
+      GEM_TYPES.forEach(color => {
+        const count = state.counts[color];
+        document.getElementById(`bar-label-${color}`).textContent = count;
+        const barEl = document.getElementById(`bar-fill-${color}`);
+        barEl.style.height = '0%';
+
+        // Scale up to 85% of chart plot container height so top number label always fits cleanly
+        const targetPercent = count === 0 ? 4 : Math.round((count / maxCount) * 84);
+        requestAnimationFrame(() => {
+          setTimeout(() => {
+            barEl.style.height = `${targetPercent}%`;
+          }, 120);
+        });
+      });
+
+      // Generate valid, unambiguous questions based on the exact counts caught
+      state.questions = buildQuestionsForCounts(state.counts);
+      state.currentQuestionIndex = 0;
+      renderCurrentQuestion();
+    }
+
+    function buildQuestionsForCounts(counts) {
+      const entries = GEM_TYPES.map(c => ({
+        color: c,
+        label: GEM_META[c].label,
+        count: counts[c]
+      }));
+
+      // Sort descending by count
+      const sorted = [...entries].sort((a, b) => b.count - a.count);
+      const pool = [];
+
+      // 1. "How many more [Color A] gems than [Color B] gems did you catch?"
+      // Pick two colors with strictly different counts so the difference is >= 1
+      const diffPairs = [];
+      for (let i = 0; i < sorted.length; i++) {
+        for (let j = i + 1; j < sorted.length; j++) {
+          if (sorted[i].count > sorted[j].count) {
+            diffPairs.push([sorted[i], sorted[j]]);
+          }
+        }
+      }
+      if (diffPairs.length > 0) {
+        const [higher, lower] = diffPairs[Math.floor(Math.random() * diffPairs.length)];
+        const diff = higher.count - lower.count;
+        pool.push({
+          text: `How many more ${higher.label} gems than ${lower.label} gems did you catch?`,
+          type: 'number',
+          correctAnswer: String(diff),
+          choices: generateNumberChoices(diff, 0, 15)
+        });
+      }
+
+      // 2. "Which color did you catch the MOST of?" (Only if there is a unique maximum)
+      if (sorted[0].count > sorted[1].count) {
+        pool.push({
+          text: 'Which color gem did you catch the MOST of?',
+          type: 'color',
+          correctAnswer: sorted[0].label,
+          choices: ['Pink', 'Purple', 'Blue']
+        });
+      }
+
+      // 3. "Which color did you catch the LEAST of?" (Only if there is a unique minimum)
+      if (sorted[2].count < sorted[1].count) {
+        pool.push({
+          text: 'Which color gem did you catch the LEAST of?',
+          type: 'color',
+          correctAnswer: sorted[2].label,
+          choices: ['Pink', 'Purple', 'Blue']
+        });
+      }
+
+      // 4. "How many [Color A] and [Color B] gems did you catch altogether?"
+      const shuffledColors = [...entries].sort(() => Math.random() - 0.5);
+      const sumTotal = shuffledColors[0].count + shuffledColors[1].count;
+      pool.push({
+        text: `How many ${shuffledColors[0].label} and ${shuffledColors[1].label} gems did you catch altogether?`,
+        type: 'number',
+        correctAnswer: String(sumTotal),
+        choices: generateNumberChoices(sumTotal, 1, 20)
+      });
+
+      // Shuffle pool and keep up to 3 questions
+      return pool.sort(() => Math.random() - 0.5).slice(0, 3);
+    }
+
+    function generateNumberChoices(correct, minVal, maxVal) {
+      const set = new Set([correct]);
+      const offsets = [-2, -1, 1, 2, 3, -3, 4];
+      for (const off of offsets) {
+        if (set.size >= 3) break;
+        const candidate = correct + off;
+        if (candidate >= minVal && candidate <= maxVal) {
+          set.add(candidate);
+        }
+      }
+      while (set.size < 3) {
+        set.add(Math.floor(Math.random() * (maxVal - minVal + 1)) + minVal);
+      }
+      return Array.from(set).sort((a, b) => a - b).map(String);
+    }
+
+    function renderCurrentQuestion() {
+      const q = state.questions[state.currentQuestionIndex];
+      state.questionAnswered = false;
+
+      document.getElementById('question-badge').textContent =
+        `Challenge ${state.currentQuestionIndex + 1} of ${state.questions.length}`;
+      document.getElementById('question-text').textContent = q.text;
+      document.getElementById('feedback-text').textContent = '';
+      document.getElementById('next-question-btn').classList.add('hidden');
+
+      const grid = document.getElementById('answers-grid');
+      grid.innerHTML = '';
+
+      q.choices.forEach(choice => {
+        const btn = document.createElement('button');
+        btn.className =
+          'bubble-btn rounded-2xl py-3 sm:py-4 px-4 text-xl sm:text-2xl font-bold border-2 cursor-pointer flex items-center justify-center gap-2';
+
+        // Color-code answer buttons when choices are gem colors
+        if (q.type === 'color') {
+          const lower = choice.toLowerCase();
+          if (lower === 'pink') {
+            btn.classList.add('bg-pink-600/90', 'hover:bg-pink-500', 'border-pink-200', 'text-white');
+          } else if (lower === 'purple') {
+            btn.classList.add('bg-purple-600/90', 'hover:bg-purple-500', 'border-purple-200', 'text-white');
+          } else {
+            btn.classList.add('bg-sky-600/90', 'hover:bg-sky-500', 'border-sky-200', 'text-white');
+          }
+          btn.innerHTML = `${createGemSVG(lower, 'w-7 h-7')} <span>${choice}</span>`;
+        } else {
+          btn.classList.add('bg-indigo-800/90', 'hover:bg-indigo-700', 'border-pink-300/70', 'text-yellow-200');
+          btn.textContent = choice;
+        }
+
+        btn.addEventListener('click', () => handleAnswerSelection(btn, choice, q.correctAnswer));
+        grid.appendChild(btn);
+      });
+    }
+
+    function handleAnswerSelection(btn, selected, correct) {
+      if (state.questionAnswered) return;
+
+      const feedbackEl = document.getElementById('feedback-text');
+
+      if (selected === correct) {
+        state.questionAnswered = true;
+        SoundFX.correctAnswer();
+
+        const rect = btn.getBoundingClientRect();
+        createSparkleBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 'pink');
+
+        btn.classList.remove('bg-indigo-800/90', 'bg-pink-600/90', 'bg-purple-600/90', 'bg-sky-600/90');
+        btn.classList.add('bg-emerald-500', 'border-emerald-100', 'text-white', 'celebrate-correct');
+
+        const cheers = [
+          '🌟 Amazing job! You read the chart like a gem master!',
+          '🎉 Woohoo! That is completely right!',
+          '💎 Brilliant work! Super chart reading!'
+        ];
+        feedbackEl.textContent = cheers[state.currentQuestionIndex % cheers.length];
+        feedbackEl.className = 'text-base sm:text-xl font-bold text-emerald-300';
+
+        // Disable other buttons
+        Array.from(document.getElementById('answers-grid').children).forEach(b => {
+          b.disabled = true;
+          if (b !== btn) b.classList.add('opacity-50');
+        });
+
+        // Show Next Question if more remain
+        if (state.currentQuestionIndex < state.questions.length - 1) {
+          document.getElementById('next-question-btn').classList.remove('hidden');
+        } else {
+          feedbackEl.textContent = '🏆 You answered all the gem chart challenges! Want to play again?';
+        }
+      } else {
+        SoundFX.gentleTryAgain();
+        btn.classList.remove('shake-wrong');
+        void btn.offsetWidth;
+        btn.classList.add('shake-wrong', 'opacity-60');
+        btn.disabled = true;
+
+        feedbackEl.textContent = '✨ Almost! Count the bars on the chart and try again!';
+        feedbackEl.className = 'text-base sm:text-xl font-bold text-amber-300';
+      }
+    }
+
+    // --- 8. RESET & CONTROLS ---
+    function resetGame() {
+      state.phase = 1;
+      state.counts = { pink: 0, purple: 0, blue: 0 };
+      state.totalCaught = 0;
+      state.activeGems = [];
+      state.lastFrameTime = 0;
+      state.lastSpawnTime = 0;
+
+      // Reset counters and jar visuals
+      GEM_TYPES.forEach(color => {
+        document.getElementById(`count-${color}`).textContent = '0';
+        document.getElementById(`jar-gems-${color}`).innerHTML = '';
+        document.getElementById(`bar-fill-${color}`).style.height = '0%';
+      });
+      document.getElementById('total-caught-display').textContent = `0 / ${TARGET_TOTAL_GEMS}`;
+
+      // Toggle screens back to Phase 1
+      const phase2 = document.getElementById('phase-2-screen');
+      phase2.classList.add('hidden');
+      phase2.classList.remove('flex');
+      document.getElementById('phase-1-screen').classList.remove('hidden');
+
+      // Spawn two initial gems right away so screen isn't empty
+      spawnFallingGem();
+      setTimeout(spawnFallingGem, 400);
+
+      state.animationFrameId = requestAnimationFrame(gameLoop);
+    }
+
+    // Event Listeners
+    document.getElementById('next-question-btn').addEventListener('click', () => {
+      state.currentQuestionIndex++;
+      renderCurrentQuestion();
+    });
+
+    document.getElementById('play-again-btn').addEventListener('click', () => {
+      resetGame();
+    });
+
+    document.getElementById('sound-toggle-btn').addEventListener('click', (e) => {
+      state.isMuted = !state.isMuted;
+      e.currentTarget.textContent = state.isMuted ? '🔇' : '🔊';
+    });
+
+    // Boot Game on Load
+    window.addEventListener('load', () => {
+      initCaveSparkles();
+      resetGame();
+    });
+  </script>
+</body>
+</html>

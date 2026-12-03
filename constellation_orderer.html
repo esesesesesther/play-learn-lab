@@ -1,0 +1,1584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Constellation Orderer - Times Table Space Adventure</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+    <style>
+        /* Reset & Base Styles */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Fredoka', 'Nunito', 'Comic Sans MS', sans-serif;
+            /* Deep space dark purple to magenta/pink ombre */
+            background: linear-gradient(155deg, #13072e 0%, #240b4c 38%, #591463 72%, #8c1d6b 88%, #b82e7a 100%);
+            color: #ffffff;
+        }
+
+        /* Ambient Nebula Glows */
+        .nebula {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(75px);
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.48;
+        }
+        .nebula-1 {
+            width: 55vw;
+            height: 55vw;
+            background: radial-gradient(circle, #d9468f 0%, transparent 70%);
+            top: -12%;
+            right: -10%;
+            animation: drift 18s ease-in-out infinite alternate;
+        }
+        .nebula-2 {
+            width: 60vw;
+            height: 60vw;
+            background: radial-gradient(circle, #431880 0%, transparent 70%);
+            bottom: -15%;
+            left: -10%;
+            animation: drift 22s ease-in-out infinite alternate-reverse;
+        }
+
+        @keyframes drift {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(25px, -20px) scale(1.06); }
+        }
+
+        /* Fullscreen Canvas for Background Stars, Constellation Lines & Sparkles */
+        #spaceCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* Main Game UI Layer */
+        #gameContainer {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        /* Top HUD Bar */
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 18px 6px 18px;
+            z-index: 20;
+            gap: 8px;
+        }
+
+        .hud-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .title-badge {
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(8px);
+            border: 2px solid rgba(255, 182, 242, 0.35);
+            border-radius: 999px;
+            padding: 7px 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.3), inset 0 0 12px rgba(255, 130, 225, 0.2);
+        }
+
+        .title-badge h1 {
+            font-size: clamp(1rem, 2.5vw, 1.4rem);
+            font-weight: 700;
+            background: linear-gradient(90deg, #fff6b3, #ffb8f3);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 0.4px;
+        }
+
+        /* Interactive Level Badge Button */
+        .level-selector-btn {
+            background: linear-gradient(135deg, rgba(168, 36, 130, 0.85), rgba(88, 24, 138, 0.9));
+            border: 2px solid #ff9ef5;
+            border-radius: 999px;
+            padding: 7px 16px;
+            font-family: 'Fredoka', sans-serif;
+            font-size: clamp(0.92rem, 2.2vw, 1.15rem);
+            font-weight: 700;
+            color: #fff6b3;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 16px rgba(217, 70, 143, 0.45);
+            transition: transform 0.15s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+
+        .level-selector-btn:hover {
+            transform: scale(1.04);
+            border-color: #ffffff;
+            box-shadow: 0 0 20px rgba(255, 158, 245, 0.7);
+        }
+
+        .level-selector-btn:active {
+            transform: scale(0.96);
+        }
+
+        .hud-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .score-pill {
+            background: rgba(35, 10, 58, 0.82);
+            border: 2px solid #ffd54f;
+            border-radius: 999px;
+            padding: 7px 16px;
+            font-size: clamp(0.95rem, 2.3vw, 1.2rem);
+            font-weight: 700;
+            color: #ffe57f;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 0 15px rgba(255, 213, 79, 0.3);
+        }
+
+        .icon-btn {
+            background: rgba(255, 255, 255, 0.15);
+            border: 2px solid rgba(255, 198, 245, 0.45);
+            color: #fff;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            font-size: 1.25rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.15s ease, background 0.2s ease, box-shadow 0.2s ease;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+        }
+
+        .icon-btn:hover {
+            transform: scale(1.08);
+            background: rgba(255, 128, 223, 0.3);
+            box-shadow: 0 0 16px rgba(255, 128, 223, 0.5);
+        }
+
+        .icon-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Instruction & Rule Banner */
+        .instruction-pill {
+            align-self: center;
+            background: rgba(38, 10, 66, 0.84);
+            backdrop-filter: blur(6px);
+            border: 2px solid rgba(255, 158, 232, 0.5);
+            border-radius: 999px;
+            padding: 6px 20px;
+            font-size: clamp(0.9rem, 2.1vw, 1.15rem);
+            color: #ffe6fa;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.35);
+            z-index: 15;
+            max-width: 92vw;
+        }
+
+        .instruction-pill span {
+            color: #ffd54f;
+            font-weight: 700;
+        }
+
+        /* Playfield Area where Orbs Spawn */
+        #orbLayer {
+            position: relative;
+            flex: 1;
+            width: 100%;
+            height: 100%;
+            z-index: 5;
+        }
+
+        /* Magic Orbs - Sized dynamically in JS via --orb-size to guarantee zero overlap */
+        .magic-orb {
+            position: absolute;
+            width: var(--orb-size, 82px);
+            height: var(--orb-size, 82px);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Fredoka', sans-serif;
+            font-size: var(--orb-font, 1.95rem);
+            font-weight: 700;
+            color: #ffffff;
+            text-shadow: 0 2px 6px rgba(26, 4, 48, 0.92);
+            /* Mystical Pink/Purple Radial Glow */
+            background: radial-gradient(circle at 32% 30%, #ff9ef5 0%, #c837ab 45%, #5c1375 88%, #340847 100%);
+            border: 3px solid rgba(255, 214, 249, 0.88);
+            box-shadow:
+                0 0 20px rgba(235, 82, 204, 0.75),
+                0 0 38px rgba(154, 46, 219, 0.45),
+                inset 0 -6px 14px rgba(28, 3, 46, 0.65),
+                inset 0 5px 10px rgba(255, 255, 255, 0.65);
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease, border-color 0.25s ease;
+            /* Strictly bounded +/- 5px bobbing so safety distance is never breached */
+            animation: orbFloat var(--float-dur, 3.2s) ease-in-out infinite alternate;
+            animation-delay: var(--float-delay, 0s);
+        }
+
+        /* Inner specular highlight */
+        .magic-orb::before {
+            content: '';
+            position: absolute;
+            top: 12%;
+            left: 18%;
+            width: 28%;
+            height: 18%;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.65);
+            transform: rotate(-28deg);
+            pointer-events: none;
+        }
+
+        @keyframes orbFloat {
+            0% { margin-top: -5px; }
+            100% { margin-top: 5px; }
+        }
+
+        .magic-orb:hover:not(.connected):not(.wrong) {
+            transform: translate(-50%, -50%) scale(1.08);
+            box-shadow:
+                0 0 26px rgba(255, 166, 240, 0.95),
+                0 0 48px rgba(217, 70, 239, 0.7),
+                inset 0 5px 12px rgba(255, 255, 255, 0.8);
+        }
+
+        .magic-orb:active:not(.connected) {
+            transform: translate(-50%, -50%) scale(0.95);
+        }
+
+        /* Connected / Correctly Ordered State */
+        .magic-orb.connected {
+            background: radial-gradient(circle at 32% 30%, #fff9c4 0%, #ffca28 45%, #e65100 92%);
+            border: 4px solid #ffffff;
+            color: #3d1200;
+            text-shadow: 0 1px 2px rgba(255, 255, 255, 0.85);
+            box-shadow:
+                0 0 25px #ffd54f,
+                0 0 50px #ff6ec7,
+                inset 0 4px 12px rgba(255, 255, 255, 0.9);
+            transform: translate(-50%, -50%) scale(1.06);
+            cursor: default;
+        }
+
+        /* Small order badge on connected orbs */
+        .order-badge {
+            position: absolute;
+            top: -7px;
+            right: -6px;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #ff2e93;
+            border: 2px solid #fff;
+            color: #fff;
+            font-size: 0.8rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+            animation: popIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0); }
+            100% { transform: scale(1); }
+        }
+
+        /* Wrong / Out-of-order State */
+        .magic-orb.wrong {
+            background: radial-gradient(circle at 32% 30%, #ff8a80 0%, #e53935 55%, #7f0000 100%);
+            border: 4px solid #ffcdd2;
+            box-shadow:
+                0 0 28px #ff1744,
+                0 0 52px #d50000;
+            animation: shakeOrb 0.45s ease-in-out;
+        }
+
+        @keyframes shakeOrb {
+            0%, 100% { transform: translate(-50%, -50%) rotate(0deg); }
+            20% { transform: translate(calc(-50% - 8px), -50%) rotate(-7deg); }
+            40% { transform: translate(calc(-50% + 8px), -50%) rotate(7deg); }
+            60% { transform: translate(calc(-50% - 5px), -50%) rotate(-4deg); }
+            80% { transform: translate(calc(-50% + 5px), -50%) rotate(4deg); }
+        }
+
+        /* Astronaut Fairy Companion */
+        .fairy-container {
+            position: absolute;
+            bottom: 12px;
+            left: 14px;
+            display: flex;
+            align-items: flex-end;
+            gap: 8px;
+            z-index: 16;
+            pointer-events: none;
+            max-width: calc(100vw - 28px);
+        }
+
+        .fairy-svg-wrap {
+            width: clamp(78px, 13vw, 110px);
+            height: clamp(78px, 13vw, 110px);
+            flex-shrink: 0;
+            animation: fairyHover 3s ease-in-out infinite alternate;
+            filter: drop-shadow(0 6px 16px rgba(255, 110, 215, 0.55));
+        }
+
+        @keyframes fairyHover {
+            0% { transform: translateY(0px) rotate(-2deg); }
+            100% { transform: translateY(-10px) rotate(3deg); }
+        }
+
+        .wing-flap-left {
+            transform-origin: 58px 66px;
+            animation: flapLeft 1.2s ease-in-out infinite alternate;
+        }
+        .wing-flap-right {
+            transform-origin: 78px 66px;
+            animation: flapRight 1.2s ease-in-out infinite alternate;
+        }
+
+        @keyframes flapLeft {
+            0% { transform: scaleX(1) rotate(0deg); }
+            100% { transform: scaleX(0.82) rotate(-8deg); }
+        }
+        @keyframes flapRight {
+            0% { transform: scaleX(1) rotate(0deg); }
+            100% { transform: scaleX(0.82) rotate(8deg); }
+        }
+
+        .speech-bubble {
+            background: rgba(255, 255, 255, 0.95);
+            color: #3a0b52;
+            border: 3px solid #ff7be0;
+            border-radius: 20px;
+            border-bottom-left-radius: 4px;
+            padding: 9px 14px;
+            font-size: clamp(0.9rem, 2.1vw, 1.12rem);
+            font-weight: 700;
+            box-shadow: 0 8px 24px rgba(18, 2, 36, 0.45), 0 0 15px rgba(255, 123, 224, 0.5);
+            margin-bottom: 18px;
+            max-width: 315px;
+            line-height: 1.28;
+        }
+
+        .speech-bubble.bounce {
+            animation: bubblePop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes bubblePop {
+            0% { transform: scale(0.88); }
+            100% { transform: scale(1); }
+        }
+
+        /* Celebration / Next Level Overlay Button */
+        #nextRoundOverlay {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            z-index: 18;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            animation: slideUpPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        #nextRoundOverlay.visible {
+            display: flex;
+        }
+
+        @keyframes slideUpPop {
+            0% { opacity: 0; transform: translateY(25px) scale(0.85); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .next-btn {
+            background: linear-gradient(135deg, #ffea54 0%, #ff9800 50%, #ff2e93 100%);
+            border: 4px solid #ffffff;
+            border-radius: 999px;
+            padding: 14px 28px;
+            font-family: 'Fredoka', sans-serif;
+            font-size: clamp(1.1rem, 2.8vw, 1.45rem);
+            font-weight: 700;
+            color: #ffffff;
+            text-shadow: 0 2px 5px rgba(92, 10, 56, 0.75);
+            cursor: pointer;
+            box-shadow:
+                0 8px 25px rgba(255, 46, 147, 0.65),
+                0 0 30px rgba(255, 234, 84, 0.7);
+            transition: transform 0.15s ease, box-shadow 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .next-btn:hover {
+            transform: scale(1.06);
+            box-shadow:
+                0 10px 32px rgba(255, 46, 147, 0.85),
+                0 0 42px rgba(255, 234, 84, 0.95);
+        }
+
+        .next-btn:active {
+            transform: scale(0.96);
+        }
+
+        /* Level Picker Modal */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(14, 4, 34, 0.82);
+            backdrop-filter: blur(8px);
+            z-index: 50;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+            animation: fadeIn 0.2s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-card {
+            background: linear-gradient(160deg, #240b4c 0%, #4b1263 60%, #781966 100%);
+            border: 3px solid #ff9ef5;
+            border-radius: 28px;
+            width: 100%;
+            max-width: 680px;
+            max-height: 85vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65), 0 0 30px rgba(217, 70, 143, 0.45);
+            overflow: hidden;
+        }
+
+        .modal-header {
+            padding: 16px 22px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid rgba(255, 182, 242, 0.25);
+            background: rgba(19, 7, 46, 0.45);
+        }
+
+        .modal-header h2 {
+            font-size: clamp(1.2rem, 3vw, 1.6rem);
+            color: #fff6b3;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .close-modal-btn {
+            background: rgba(255, 255, 255, 0.15);
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            color: #fff;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 1.2rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.15s ease, background 0.2s ease;
+        }
+
+        .close-modal-btn:hover {
+            background: #ff2e93;
+            transform: scale(1.08);
+        }
+
+        .level-grid {
+            padding: 18px;
+            overflow-y: auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+            gap: 12px;
+        }
+
+        .level-card-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 182, 242, 0.35);
+            border-radius: 18px;
+            padding: 12px 14px;
+            text-align: left;
+            color: #ffffff;
+            font-family: 'Fredoka', sans-serif;
+            cursor: pointer;
+            transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .level-card-btn:hover {
+            transform: translateY(-2px);
+            background: rgba(255, 128, 223, 0.25);
+            border-color: #ffd54f;
+        }
+
+        .level-card-btn.active {
+            background: linear-gradient(135deg, rgba(255, 213, 79, 0.32), rgba(255, 46, 147, 0.42));
+            border: 2px solid #ffd54f;
+            box-shadow: 0 0 18px rgba(255, 213, 79, 0.4);
+        }
+
+        .level-card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+            color: #ffd54f;
+            font-weight: 700;
+        }
+
+        .level-card-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .level-card-sub {
+            font-size: 0.82rem;
+            color: #f5d0fe;
+        }
+
+        /* Mobile Layout Refinements */
+        @media (max-width: 640px) {
+            header {
+                padding: 8px 10px 4px 10px;
+            }
+            .title-badge {
+                padding: 5px 12px;
+            }
+            .level-selector-btn {
+                padding: 5px 12px;
+            }
+            .score-pill {
+                padding: 5px 12px;
+            }
+            .icon-btn {
+                width: 38px;
+                height: 38px;
+                font-size: 1.1rem;
+            }
+            .instruction-pill {
+                padding: 5px 14px;
+                margin: 2px 8px 0 8px;
+            }
+            .fairy-container {
+                bottom: 8px;
+                left: 8px;
+            }
+            .speech-bubble {
+                padding: 7px 11px;
+                max-width: 215px;
+                margin-bottom: 12px;
+            }
+            #nextRoundOverlay {
+                bottom: 86px;
+                right: 50%;
+                transform: translateX(50%);
+            }
+            @keyframes slideUpPop {
+                0% { opacity: 0; transform: translate(50%, 20px) scale(0.85); }
+                100% { opacity: 1; transform: translate(50%, 0) scale(1); }
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Ambient Space Nebulae -->
+    <div class="nebula nebula-1"></div>
+    <div class="nebula nebula-2"></div>
+
+    <!-- Canvas for Twinkling Stars, Constellation Lines & Sparkle Particles -->
+    <canvas id="spaceCanvas"></canvas>
+
+    <!-- Main Interactive Container -->
+    <div id="gameContainer">
+        <header id="topHud">
+            <div class="hud-left">
+                <div class="title-badge">
+                    <span style="font-size: 1.25rem;">✨</span>
+                    <h1>Constellation Orderer</h1>
+                </div>
+
+                <button id="openLevelsBtn" class="level-selector-btn" title="Choose a Level or Times Table">
+                    <span id="levelBadgeText">Level 1 • Warm-Up</span>
+                    <span style="font-size: 0.85em;">▾</span>
+                </button>
+            </div>
+
+            <div class="hud-controls">
+                <div class="score-pill" title="Constellations Completed">
+                    <span>⭐</span>
+                    <span id="scoreDisplay">0</span>
+                </div>
+                <button id="soundToggleBtn" class="icon-btn" aria-label="Toggle Sound" title="Sound On/Off">
+                    🔊
+                </button>
+            </div>
+        </header>
+
+        <div class="instruction-pill" id="instructionBanner">
+            Tap the magic orbs from <span>SMALLEST</span> to <span>LARGEST</span>!
+        </div>
+
+        <!-- Floating Magic Orbs Container -->
+        <main id="orbLayer"></main>
+
+        <!-- Cute Astronaut Fairy Companion -->
+        <div class="fairy-container" id="fairyContainer">
+            <div class="fairy-svg-wrap">
+                <svg viewBox="0 0 140 140" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <radialGradient id="wingGrad" cx="50%" cy="50%" r="50%">
+                            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9"/>
+                            <stop offset="55%" stop-color="#ff9ef5" stop-opacity="0.65"/>
+                            <stop offset="100%" stop-color="#a855f7" stop-opacity="0.25"/>
+                        </radialGradient>
+                        <radialGradient id="helmetGlass" cx="35%" cy="30%" r="65%">
+                            <stop offset="0%" stop-color="#ffffff" stop-opacity="0.55"/>
+                            <stop offset="60%" stop-color="#e0f2fe" stop-opacity="0.18"/>
+                            <stop offset="100%" stop-color="#f472b6" stop-opacity="0.35"/>
+                        </radialGradient>
+                        <linearGradient id="suitGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#ffffff"/>
+                            <stop offset="100%" stop-color="#f3e8ff"/>
+                        </linearGradient>
+                    </defs>
+
+                    <!-- Left & Right Fairy Wings -->
+                    <g class="wing-flap-left">
+                        <path d="M58 68 C22 35, 6 58, 32 76 C14 86, 26 108, 56 84 Z" fill="url(#wingGrad)" stroke="#ffd6f9" stroke-width="1.5"/>
+                    </g>
+                    <g class="wing-flap-right">
+                        <path d="M82 68 C118 35, 134 58, 108 76 C126 86, 114 108, 84 84 Z" fill="url(#wingGrad)" stroke="#ffd6f9" stroke-width="1.5"/>
+                    </g>
+
+                    <!-- Astronaut Suit Body -->
+                    <rect x="52" y="76" width="36" height="34" rx="16" fill="url(#suitGrad)" stroke="#d8b4fe" stroke-width="2.5"/>
+                    <polygon points="70,84 72.5,89.5 78.5,90 74,94 75.5,100 70,96.8 64.5,100 66,94 61.5,90 67.5,89.5" fill="#ff47b6"/>
+
+                    <!-- Little Space Boots -->
+                    <rect x="54" y="106" width="13" height="12" rx="6" fill="#ff7be0" stroke="#fff" stroke-width="1.5"/>
+                    <rect x="73" y="106" width="13" height="12" rx="6" fill="#ff7be0" stroke="#fff" stroke-width="1.5"/>
+
+                    <!-- Arms & Magic Star Wand -->
+                    <path d="M52 84 Q38 88 35 76" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+                    <path d="M88 84 Q102 80 108 68" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+                    <line x1="108" y1="68" x2="122" y2="46" stroke="#fde047" stroke-width="3.5" stroke-linecap="round"/>
+                    <polygon points="123,36 125.5,42.5 132.5,43 127,47.5 128.5,54.5 123,50.5 117.5,54.5 119,47.5 113.5,43 120.5,42.5" fill="#fef08a" stroke="#f59e0b" stroke-width="1"/>
+
+                    <!-- Fairy Head inside Helmet -->
+                    <circle cx="70" cy="52" r="21" fill="#ffe4d6"/>
+                    <path d="M49 50 C49 32, 91 32, 91 50 C86 41, 77 39, 70 43 C63 39, 54 41, 49 50 Z" fill="#ff5ec4"/>
+                    <circle cx="63" cy="52" r="2.8" fill="#3b0764"/>
+                    <circle cx="77" cy="52" r="2.8" fill="#3b0764"/>
+                    <circle cx="64" cy="51" r="1" fill="#ffffff"/>
+                    <circle cx="78" cy="51" r="1" fill="#ffffff"/>
+                    <ellipse cx="58" cy="56" rx="3.2" ry="2" fill="#ff85c0" opacity="0.75"/>
+                    <ellipse cx="82" cy="56" rx="3.2" ry="2" fill="#ff85c0" opacity="0.75"/>
+                    <path id="fairyMouth" d="M66 57 Q70 62 74 57" fill="none" stroke="#831843" stroke-width="2.2" stroke-linecap="round"/>
+
+                    <!-- Transparent Space Helmet Bubble -->
+                    <circle cx="70" cy="52" r="27" fill="url(#helmetGlass)" stroke="#ffffff" stroke-width="2.8"/>
+                    <path d="M53 38 A 20 20 0 0 1 68 30" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
+                    <line x1="56" y1="27" x2="50" y2="17" stroke="#f9a8d4" stroke-width="2.5" stroke-linecap="round"/>
+                    <circle cx="50" cy="16" r="3.5" fill="#fde047"/>
+                    <line x1="84" y1="27" x2="90" y2="17" stroke="#f9a8d4" stroke-width="2.5" stroke-linecap="round"/>
+                    <circle cx="90" cy="16" r="3.5" fill="#fde047"/>
+                </svg>
+            </div>
+
+            <div class="speech-bubble" id="fairySpeech">
+                Hi! Find the smallest number first! ✨
+            </div>
+        </div>
+
+        <!-- Next Constellation Action Button -->
+        <div id="nextRoundOverlay">
+            <button id="nextRoundBtn" class="next-btn">
+                <span id="nextBtnLabel">Level 2</span>
+                <span>🚀</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Level Selector Modal -->
+    <div id="levelModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2 id="modalTitle">🌟 Choose Your Star Mission</h2>
+                <button id="closeModalBtn" class="close-modal-btn" aria-label="Close Level Picker">✕</button>
+            </div>
+            <div class="level-grid" id="levelGrid"></div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Constellation Orderer - Multi-Level Times Table Sequencing (Up to 100)
+         * Features:
+         * 1. Guaranteed Zero-Overlap Sector/Grid-Jitter Orb Placement + Strict Distance Verification
+         * 2. 22 Progressive Levels covering 2-digit warm-up and 3x through 12x tables up to 100
+         * 3. Higher sequences that skip the smallest multiples while staying <= 100
+         */
+
+        // --- Progressive Level Curriculum (Strictly <= 100) ---
+        const LEVELS = [
+            { id: 1,  table: 0,  mode: 'warmup', title: 'Warm-Up Stars',    badge: 'Warm-Up',        hint: '2-digit numbers (10–99)' },
+            { id: 2,  table: 3,  mode: 'start',  title: '3× Table Start',   badge: '3× Start',       hint: 'Count by 3s from 3' },
+            { id: 3,  table: 3,  mode: 'higher', title: '3× Table Rocket',  badge: '3× Challenge',   hint: 'Higher 3s up to 99' },
+            { id: 4,  table: 4,  mode: 'start',  title: '4× Table Start',   badge: '4× Start',       hint: 'Count by 4s from 4' },
+            { id: 5,  table: 4,  mode: 'higher', title: '4× Table Rocket',  badge: '4× Challenge',   hint: 'Higher 4s up to 100' },
+            { id: 6,  table: 5,  mode: 'start',  title: '5× Table Start',   badge: '5× Start',       hint: 'Count by 5s from 5' },
+            { id: 7,  table: 5,  mode: 'higher', title: '5× Table Rocket',  badge: '5× Challenge',   hint: 'Higher 5s up to 100' },
+            { id: 8,  table: 6,  mode: 'start',  title: '6× Table Start',   badge: '6× Start',       hint: 'Count by 6s from 6' },
+            { id: 9,  table: 6,  mode: 'higher', title: '6× Table Rocket',  badge: '6× Challenge',   hint: 'Higher 6s up to 96' },
+            { id: 10, table: 7,  mode: 'start',  title: '7× Table Start',   badge: '7× Start',       hint: 'Count by 7s from 7' },
+            { id: 11, table: 7,  mode: 'higher', title: '7× Table Rocket',  badge: '7× Challenge',   hint: 'Higher 7s up to 98' },
+            { id: 12, table: 8,  mode: 'start',  title: '8× Table Start',   badge: '8× Start',       hint: 'Count by 8s from 8' },
+            { id: 13, table: 8,  mode: 'higher', title: '8× Table Rocket',  badge: '8× Challenge',   hint: 'Higher 8s up to 96' },
+            { id: 14, table: 9,  mode: 'start',  title: '9× Table Start',   badge: '9× Start',       hint: 'Count by 9s from 9' },
+            { id: 15, table: 9,  mode: 'higher', title: '9× Table Rocket',  badge: '9× Challenge',   hint: 'Higher 9s up to 99' },
+            { id: 16, table: 10, mode: 'start',  title: '10× Table Start',  badge: '10× Start',      hint: 'Count by 10s from 10' },
+            { id: 17, table: 10, mode: 'higher', title: '10× Table Rocket', badge: '10× Challenge',  hint: 'Higher 10s up to 100' },
+            { id: 18, table: 11, mode: 'start',  title: '11× Table Start',  badge: '11× Start',      hint: 'Count by 11s from 11' },
+            { id: 19, table: 11, mode: 'higher', title: '11× Table Rocket', badge: '11× Challenge',  hint: 'Higher 11s up to 99' },
+            { id: 20, table: 12, mode: 'start',  title: '12× Table Start',  badge: '12× Start',      hint: 'Count by 12s from 12' },
+            { id: 21, table: 12, mode: 'higher', title: '12× Table Rocket', badge: '12× Challenge',  hint: 'Higher 12s up to 96' },
+            { id: 22, table: 0,  mode: 'master', title: 'Cosmic Master',    badge: 'Master 3×–12×',  hint: 'Any higher table up to 100' }
+        ];
+
+        // --- Game State ---
+        const state = {
+            currentLevelIndex: 0,    // 0-based index into LEVELS (or beyond for infinite Master rounds)
+            lastStartKByTable: {},   // Tracks previous starting multiplier per table so repeats are avoided
+            orbs: [],                // Array of { id, value, x, y, slotIdx, el, connected }
+            orbRadius: 42,           // Dynamically computed per viewport
+            sortedValues: [],        // Ascending sorted sequence of the 5 numbers
+            connectedOrbs: [],       // Orbs connected in correct order so far
+            wrongLine: null,         // { fromOrb, toOrb } for red error indicator
+            isResetting: false,      // Input lock during error shake
+            roundComplete: false,    // True once all 5 orbs are connected
+            score: 0,                // Total constellations completed
+            completedLevels: new Set(),
+            soundEnabled: true,
+            bgStars: [],
+            particles: [],
+            pulsePhase: 0
+        };
+
+        // --- DOM Elements ---
+        const canvas = document.getElementById('spaceCanvas');
+        const ctx = canvas.getContext('2d');
+        const orbLayer = document.getElementById('orbLayer');
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const levelBadgeText = document.getElementById('levelBadgeText');
+        const instructionBanner = document.getElementById('instructionBanner');
+        const fairySpeech = document.getElementById('fairySpeech');
+        const fairyMouth = document.getElementById('fairyMouth');
+        const nextRoundOverlay = document.getElementById('nextRoundOverlay');
+        const nextRoundBtn = document.getElementById('nextRoundBtn');
+        const nextBtnLabel = document.getElementById('nextBtnLabel');
+        const soundToggleBtn = document.getElementById('soundToggleBtn');
+        const openLevelsBtn = document.getElementById('openLevelsBtn');
+        const levelModal = document.getElementById('levelModal');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        const levelGrid = document.getElementById('levelGrid');
+
+        // --- Web Audio API Synthesizer (No external audio files) ---
+        let audioCtx = null;
+
+        function ensureAudio() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    audioCtx = new AudioContextClass();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playCorrectChime(stepIndex) {
+            if (!state.soundEnabled) return;
+            ensureAudio();
+            if (!audioCtx) return;
+
+            const notes = [523.25, 587.33, 659.25, 783.99, 880.00]; // C5, D5, E5, G5, A5
+            const freq = notes[Math.min(stepIndex, notes.length - 1)];
+            const now = audioCtx.currentTime;
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+            osc.frequency.exponentialRampToValueAtTime(freq * 1.02, now + 0.35);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.22, now + 0.03);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.46);
+        }
+
+        function playGentleBoop() {
+            if (!state.soundEnabled) return;
+            ensureAudio();
+            if (!audioCtx) return;
+
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(220, now);
+            osc.frequency.exponentialRampToValueAtTime(145, now + 0.28);
+
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.linearRampToValueAtTime(0.2, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.34);
+        }
+
+        function playCelebrationFanfare() {
+            if (!state.soundEnabled) return;
+            ensureAudio();
+            if (!audioCtx) return;
+
+            const chord = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+            chord.forEach((freq, idx) => {
+                const startTime = audioCtx.currentTime + idx * 0.085;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, startTime);
+
+                gain.gain.setValueAtTime(0.001, startTime);
+                gain.gain.linearRampToValueAtTime(0.2, startTime + 0.03);
+                gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.65);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(startTime);
+                osc.stop(startTime + 0.68);
+            });
+        }
+
+        // --- Fairy Dialogue & Expression ---
+        function setFairyMessage(text, expression = 'happy') {
+            fairySpeech.textContent = text;
+            fairySpeech.classList.remove('bounce');
+            void fairySpeech.offsetWidth;
+            fairySpeech.classList.add('bounce');
+
+            if (expression === 'oops') {
+                fairyMouth.setAttribute('d', 'M68 58 A 2.5 2.5 0 1 0 72 58 A 2.5 2.5 0 1 0 68 58');
+            } else if (expression === 'excited') {
+                fairyMouth.setAttribute('d', 'M64 56 Q70 65 76 56 Z');
+            } else {
+                fairyMouth.setAttribute('d', 'M66 57 Q70 62 74 57');
+            }
+        }
+
+        // --- Level Configuration & Mathematical Sequence Generator (Strictly <= 100) ---
+        function getLevelConfig(index) {
+            if (index < LEVELS.length) {
+                return LEVELS[index];
+            }
+            // Infinite Cosmic Master levels beyond Level 22
+            return {
+                id: index + 1,
+                table: 0,
+                mode: 'master',
+                title: `Cosmic Master ${index - LEVELS.length + 2}`,
+                badge: 'Master 3×–12×',
+                hint: 'Any higher table up to 100'
+            };
+        }
+
+        function generateSequenceForLevel(levelCfg) {
+            // Level 1: 5 distinct 2-digit numbers (10..99)
+            if (levelCfg.mode === 'warmup') {
+                const nums = new Set();
+                while (nums.size < 5) {
+                    nums.add(Math.floor(Math.random() * 90) + 10);
+                }
+                return {
+                    sorted: Array.from(nums).sort((a, b) => a - b),
+                    activeTable: null
+                };
+            }
+
+            // Determine multiplication table n (3..12)
+            let table = levelCfg.table;
+            if (levelCfg.mode === 'master') {
+                table = Math.floor(Math.random() * 10) + 3; // 3..12
+            }
+
+            // Maximum multiple <= 100: e.g., for 12x, floor(100/12) = 8 (12*8 = 96)
+            const maxStep = Math.floor(100 / table);
+            // We need 5 consecutive multiples: k*n, (k+1)*n, (k+2)*n, (k+3)*n, (k+4)*n
+            const maxStartK = Math.max(1, maxStep - 4);
+
+            let startK = 1;
+            if (levelCfg.mode === 'start') {
+                startK = 1;
+            } else {
+                // Higher sequence: never start at 1 (smallest multiple), pick in [2, maxStartK]
+                if (maxStartK <= 2) {
+                    startK = 2;
+                } else {
+                    const prevK = state.lastStartKByTable[table] || -1;
+                    let candidate = Math.floor(Math.random() * (maxStartK - 1)) + 2; // 2..maxStartK
+                    if (candidate === prevK) {
+                        candidate = candidate < maxStartK ? candidate + 1 : 2;
+                    }
+                    startK = candidate;
+                }
+                state.lastStartKByTable[table] = startK;
+            }
+
+            const sorted = [];
+            for (let i = 0; i < 5; i++) {
+                const val = (startK + i) * table;
+                sorted.push(val);
+            }
+
+            return {
+                sorted,
+                activeTable: table
+            };
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        // --- ZERO-OVERLAP GUARANTEED ORB PLACEMENT ENGINE ---
+        /**
+         * Computes responsive orb radius and generates 5 guaranteed non-overlapping
+         * positions inside the playable region of `orbLayer`.
+         *
+         * Strategy:
+         * 1. Calculate dynamic `orbRadius` scaled to viewport dimensions so 5 orbs
+         *    always have generous breathing room even on narrow mobile screens.
+         * 2. Carve out explicit safe zones:
+         *    - Top padding below the instruction banner
+         *    - Bottom padding above the astronaut fairy & Next button
+         *    - Left/Right edge padding
+         * 3. Partition the safe play rectangle into 5 well-separated constellation sectors
+         *    (or 3-top / 2-bottom staggered layout on landscape, 2-2-1 staggered on portrait)
+         *    and apply bounded jitter within each cell while enforcing `dist >= minDist`
+         *    (`minDist = orbRadius * 2.75`, accounting for the ±5px vertical bobbing).
+         * 4. If any jittered candidate ever violates `minDist`, smoothly fall back to the
+         *    exact sector centers which are mathematically guaranteed to be well apart.
+         */
+        function computeZeroOverlapLayout(count = 5) {
+            const layerRect = orbLayer.getBoundingClientRect();
+            const playW = Math.max(280, layerRect.width);
+            const playH = Math.max(260, layerRect.height);
+            const isPortrait = playH > playW * 1.05;
+
+            // Dynamic radius: 30px..45px depending on available space
+            const rawRadius = Math.min(playW, playH) * 0.088;
+            const maxByWidth = (playW - 48) / (isPortrait ? 5.6 : 7.8);
+            const maxByHeight = (playH - 120) / (isPortrait ? 7.8 : 5.6);
+            const orbRadius = Math.max(29, Math.min(45, Math.min(rawRadius, maxByWidth, maxByHeight)));
+            state.orbRadius = orbRadius;
+
+            // Apply CSS custom properties so DOM element dimensions match math exactly
+            const diameter = Math.round(orbRadius * 2);
+            const fontSize = Math.round(orbRadius * 0.72);
+            document.documentElement.style.setProperty('--orb-size', `${diameter}px`);
+            document.documentElement.style.setProperty('--orb-font', `${fontSize}px`);
+
+            // Safe playable boundaries inside orbLayer
+            const bobBuffer = 6; // matches +/- 5px @keyframes orbFloat
+            const padX = orbRadius + 16;
+            const padTop = orbRadius + 14;
+            // Reserve bottom space for astronaut fairy (left) and Next button (right/bottom)
+            const padBottom = orbRadius + (playW < 640 ? 112 : 98);
+
+            const safeLeft = padX;
+            const safeRight = Math.max(safeLeft + 120, playW - padX);
+            const safeTop = padTop;
+            const safeBottom = Math.max(safeTop + 120, playH - padBottom);
+
+            const usableW = safeRight - safeLeft;
+            const usableH = safeBottom - safeTop;
+
+            // Minimum center-to-center distance (2*radius + generous gap + bobbing clearance)
+            const minDist = orbRadius * 2.7 + bobBuffer;
+
+            // Define 5 well-spaced normalized sector centers [0..1, 0..1]
+            // Landscape: 3 on top row, 2 staggered on bottom row (classic W/M constellation)
+            // Portrait:  2 top, 1 middle, 2 bottom (classic hourglass/pentagon constellation)
+            const sectorTemplates = isPortrait
+                ? [
+                    { nx: 0.22, ny: 0.16 },
+                    { nx: 0.78, ny: 0.20 },
+                    { nx: 0.50, ny: 0.50 },
+                    { nx: 0.22, ny: 0.82 },
+                    { nx: 0.78, ny: 0.85 }
+                  ]
+                : [
+                    { nx: 0.15, ny: 0.24 },
+                    { nx: 0.50, ny: 0.18 },
+                    { nx: 0.85, ny: 0.25 },
+                    { nx: 0.31, ny: 0.78 },
+                    { nx: 0.69, ny: 0.76 }
+                  ];
+
+            // Compute exact deterministic centers first (guaranteed zero-overlap fallback)
+            const baseCenters = sectorTemplates.map(s => ({
+                x: safeLeft + s.nx * usableW,
+                y: safeTop + s.ny * usableH
+            }));
+
+            // Shuffle which sector gets which number so constellations look fresh every round
+            const shuffledSectors = shuffleArray(baseCenters);
+
+            // Apply bounded organic jitter to each sector while strictly verifying pairwise distance
+            const maxJitterX = usableW * 0.085;
+            const maxJitterY = usableH * 0.095;
+            const finalPositions = [];
+
+            for (let i = 0; i < count; i++) {
+                const anchor = shuffledSectors[i];
+                let chosen = { x: anchor.x, y: anchor.y };
+
+                for (let attempt = 0; attempt < 60; attempt++) {
+                    const jx = (Math.random() * 2 - 1) * maxJitterX;
+                    const jy = (Math.random() * 2 - 1) * maxJitterY;
+                    const candX = Math.max(safeLeft, Math.min(safeRight, anchor.x + jx));
+                    const candY = Math.max(safeTop, Math.min(safeBottom, anchor.y + jy));
+
+                    // Verify against already finalized orbs AND remaining unplaced anchors
+                    let valid = true;
+                    for (let j = 0; j < finalPositions.length; j++) {
+                        if (Math.hypot(finalPositions[j].x - candX, finalPositions[j].y - candY) < minDist) {
+                            valid = false;
+                            break;
+                        }
+                    }
+                    if (valid) {
+                        for (let k = i + 1; k < count; k++) {
+                            if (Math.hypot(shuffledSectors[k].x - candX, shuffledSectors[k].y - candY) < minDist * 0.92) {
+                                valid = false;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (valid) {
+                        chosen = { x: candX, y: candY };
+                        break;
+                    }
+                }
+
+                finalPositions.push({
+                    x: chosen.x,
+                    y: chosen.y,
+                    normX: (chosen.x - safeLeft) / usableW,
+                    normY: (chosen.y - safeTop) / usableH
+                });
+            }
+
+            // Final safety pass: if an ultra-tiny window caused any pair to be closer than 2.15*R,
+            // fall back cleanly to the unjittered base centers.
+            let anyOverlap = false;
+            for (let i = 0; i < finalPositions.length; i++) {
+                for (let j = i + 1; j < finalPositions.length; j++) {
+                    if (Math.hypot(finalPositions[i].x - finalPositions[j].x, finalPositions[i].y - finalPositions[j].y) < orbRadius * 2.25) {
+                        anyOverlap = true;
+                    }
+                }
+            }
+
+            if (anyOverlap) {
+                return shuffledSectors.map(p => ({
+                    x: p.x,
+                    y: p.y,
+                    normX: (p.x - safeLeft) / usableW,
+                    normY: (p.y - safeTop) / usableH
+                }));
+            }
+
+            return finalPositions;
+        }
+
+        // Recalculate orb coordinates cleanly if the browser window is resized or rotated
+        function repositionOrbsOnResize() {
+            if (!state.orbs.length) return;
+            const freshLayout = computeZeroOverlapLayout(state.orbs.length);
+            state.orbs.forEach((orb, idx) => {
+                const pos = freshLayout[idx];
+                orb.x = pos.x;
+                orb.y = pos.y;
+                orb.el.style.left = `${pos.x}px`;
+                orb.el.style.top = `${pos.y}px`;
+            });
+        }
+
+        // --- Canvas Resizing & Twinkling Stars ---
+        function resizeCanvas() {
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = window.innerWidth * dpr;
+            canvas.height = window.innerHeight * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            initBgStars();
+            repositionOrbsOnResize();
+        }
+
+        function initBgStars() {
+            const count = Math.min(115, Math.floor((window.innerWidth * window.innerHeight) / 8800));
+            state.bgStars = [];
+            for (let i = 0; i < count; i++) {
+                state.bgStars.push({
+                    x: Math.random() * window.innerWidth,
+                    y: Math.random() * window.innerHeight,
+                    radius: Math.random() * 2 + 0.7,
+                    phase: Math.random() * Math.PI * 2,
+                    speed: 0.015 + Math.random() * 0.03,
+                    tint: Math.random() > 0.7 ? '#ffb8f3' : (Math.random() > 0.5 ? '#fff6b3' : '#ffffff')
+                });
+            }
+        }
+
+        // --- Particle System ---
+        function spawnParticles(x, y, count = 18, colors = ['#ffd54f', '#ff7be0', '#ffffff']) {
+            for (let i = 0; i < count; i++) {
+                const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+                const speed = 1.5 + Math.random() * 3.8;
+                state.particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    size: 2.5 + Math.random() * 3.5,
+                    alpha: 1,
+                    decay: 0.018 + Math.random() * 0.018,
+                    color: colors[Math.floor(Math.random() * colors.length)]
+                });
+            }
+        }
+
+        // --- Start / Load Level ---
+        function startLevel(levelIndex) {
+            state.currentLevelIndex = levelIndex;
+            state.orbs = [];
+            state.connectedOrbs = [];
+            state.wrongLine = null;
+            state.isResetting = false;
+            state.roundComplete = false;
+            orbLayer.innerHTML = '';
+            nextRoundOverlay.classList.remove('visible');
+
+            const levelCfg = getLevelConfig(levelIndex);
+            const { sorted, activeTable } = generateSequenceForLevel(levelCfg);
+            state.sortedValues = sorted;
+
+            // Update HUD Badges
+            levelBadgeText.textContent = `Level ${levelCfg.id} • ${levelCfg.badge}`;
+            if (activeTable) {
+                instructionBanner.innerHTML = `Order the <span>${activeTable}× Table</span> from <span>SMALLEST</span> to <span>LARGEST</span>!`;
+            } else {
+                instructionBanner.innerHTML = `Tap the magic orbs from <span>SMALLEST</span> to <span>LARGEST</span>!`;
+            }
+
+            // Shuffle numbers for display and compute guaranteed non-overlapping positions
+            const displayNumbers = shuffleArray(sorted);
+            const positions = computeZeroOverlapLayout(5);
+
+            displayNumbers.forEach((num, idx) => {
+                const pos = positions[idx];
+                const el = document.createElement('button');
+                el.type = 'button';
+                el.className = 'magic-orb';
+                el.textContent = num;
+                el.style.left = `${pos.x}px`;
+                el.style.top = `${pos.y}px`;
+                el.style.setProperty('--float-dur', `${3 + Math.random() * 1.1}s`);
+                el.style.setProperty('--float-delay', `${-Math.random() * 2}s`);
+                el.setAttribute('aria-label', `Magic Orb number ${num}`);
+
+                const orbObj = {
+                    id: idx,
+                    value: num,
+                    x: pos.x,
+                    y: pos.y,
+                    el,
+                    connected: false
+                };
+
+                el.addEventListener('click', () => handleOrbClick(orbObj));
+                orbLayer.appendChild(el);
+                state.orbs.push(orbObj);
+            });
+
+            // Encouraging Fairy Prompt
+            if (levelCfg.mode === 'warmup') {
+                setFairyMessage("Welcome! Tap the smallest number first! ✨", 'happy');
+            } else if (levelCfg.mode === 'start') {
+                setFairyMessage(`Let's count by ${activeTable}s! Start with ${sorted[0]}! 🌟`, 'happy');
+            } else {
+                setFairyMessage(`Ooh, higher ${activeTable}s! Find the smallest one first! 🚀`, 'happy');
+            }
+
+            renderLevelGrid();
+        }
+
+        // --- Reset Current Progress on Out-of-Order Click ---
+        function resetCurrentProgress() {
+            state.connectedOrbs = [];
+            state.wrongLine = null;
+            state.isResetting = false;
+
+            state.orbs.forEach(orb => {
+                orb.connected = false;
+                orb.el.classList.remove('connected', 'wrong');
+                const badge = orb.el.querySelector('.order-badge');
+                if (badge) badge.remove();
+            });
+
+            setFairyMessage(`Oops! Start again from ${state.sortedValues[0]}! 💫`, 'oops');
+        }
+
+        // --- Handle Orb Click ---
+        function handleOrbClick(orb) {
+            if (state.isResetting || state.roundComplete || orb.connected) return;
+
+            const expectedValue = state.sortedValues[state.connectedOrbs.length];
+            const canvasRect = canvas.getBoundingClientRect();
+            const orbRect = orb.el.getBoundingClientRect();
+            const centerX = orbRect.left - canvasRect.left + orbRect.width / 2;
+            const centerY = orbRect.top - canvasRect.top + orbRect.height / 2;
+
+            if (orb.value === expectedValue) {
+                // CORRECT!
+                orb.connected = true;
+                orb.el.classList.add('connected');
+
+                const stepNumber = state.connectedOrbs.length + 1;
+                const badge = document.createElement('span');
+                badge.className = 'order-badge';
+                badge.textContent = stepNumber;
+                orb.el.appendChild(badge);
+
+                state.connectedOrbs.push(orb);
+                playCorrectChime(stepNumber - 1);
+                spawnParticles(centerX, centerY, 22, ['#ffd54f', '#ff7be0', '#ffffff']);
+
+                if (state.connectedOrbs.length === state.orbs.length) {
+                    // LEVEL COMPLETE!
+                    state.roundComplete = true;
+                    state.score += 1;
+                    state.completedLevels.add(state.currentLevelIndex);
+                    scoreDisplay.textContent = state.score;
+                    playCelebrationFanfare();
+
+                    state.connectedOrbs.forEach(o => {
+                        const r = o.el.getBoundingClientRect();
+                        spawnParticles(
+                            r.left - canvasRect.left + r.width / 2,
+                            r.top - canvasRect.top + r.height / 2,
+                            26,
+                            ['#ffe57f', '#ff47b6', '#7ce8ff', '#ffffff']
+                        );
+                    });
+
+                    const nextLevelNum = state.currentLevelIndex + 2;
+                    nextBtnLabel.textContent = `Level ${nextLevelNum}`;
+                    setFairyMessage(`Amazing!! Level ${state.currentLevelIndex + 1} complete! 🌟🎉`, 'excited');
+                    nextRoundOverlay.classList.add('visible');
+                    renderLevelGrid();
+                } else {
+                    const praises = [
+                        `Great start! What comes after ${orb.value}? ✨`,
+                        `Sparkly! Keep counting up! 🌟`,
+                        `Awesome! Find the next number! 💖`,
+                        `Almost there! Just one last star! 🚀`
+                    ];
+                    setFairyMessage(praises[stepNumber - 1] || "Keep going! ✨", 'happy');
+                }
+            } else {
+                // OUT OF ORDER!
+                state.isResetting = true;
+                playGentleBoop();
+                orb.el.classList.add('wrong');
+
+                const lastOrb = state.connectedOrbs[state.connectedOrbs.length - 1] || null;
+                state.wrongLine = {
+                    fromOrb: lastOrb,
+                    toOrb: orb
+                };
+
+                setFairyMessage(`Oops! ${orb.value} is too big right now! Look for ${expectedValue}! 🔭`, 'oops');
+
+                setTimeout(() => {
+                    resetCurrentProgress();
+                }, 750);
+            }
+        }
+
+        // --- Live Orb Center Helper ---
+        function getOrbLiveCenter(orb) {
+            const canvasRect = canvas.getBoundingClientRect();
+            const orbRect = orb.el.getBoundingClientRect();
+            return {
+                x: orbRect.left - canvasRect.left + orbRect.width / 2,
+                y: orbRect.top - canvasRect.top + orbRect.height / 2
+            };
+        }
+
+        // --- Main Animation Loop ---
+        function renderLoop() {
+            const width = window.innerWidth;
+            const height = window.innerHeight;
+            ctx.clearRect(0, 0, width, height);
+
+            state.pulsePhase += 0.05;
+
+            // 1. Twinkling Background Stars
+            state.bgStars.forEach(star => {
+                star.phase += star.speed;
+                const alpha = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(star.phase));
+                ctx.save();
+                ctx.globalAlpha = alpha;
+                ctx.fillStyle = star.tint;
+                ctx.beginPath();
+                ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // 2. Glowing Constellation Lines
+            if (state.connectedOrbs.length > 1) {
+                const points = state.connectedOrbs.map(getOrbLiveCenter);
+
+                ctx.save();
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+
+                ctx.strokeStyle = state.roundComplete
+                    ? `rgba(255, 224, 102, ${0.75 + 0.25 * Math.sin(state.pulsePhase * 1.5)})`
+                    : 'rgba(255, 110, 215, 0.65)';
+                ctx.lineWidth = state.roundComplete ? 11 : 8.5;
+                ctx.shadowColor = state.roundComplete ? '#ffd54f' : '#ff47b6';
+                ctx.shadowBlur = state.roundComplete ? 22 : 15;
+
+                ctx.beginPath();
+                ctx.moveTo(points[0].x, points[0].y);
+                for (let i = 1; i < points.length; i++) {
+                    ctx.lineTo(points[i].x, points[i].y);
+                }
+                if (state.roundComplete) {
+                    ctx.closePath();
+                }
+                ctx.stroke();
+
+                ctx.strokeStyle = '#fff9c4';
+                ctx.lineWidth = 3.2;
+                ctx.shadowBlur = 8;
+                ctx.beginPath();
+                ctx.moveTo(points[0].x, points[0].y);
+                for (let i = 1; i < points.length; i++) {
+                    ctx.lineTo(points[i].x, points[i].y);
+                }
+                if (state.roundComplete) {
+                    ctx.closePath();
+                }
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 3. Red Error Line & Warning Ring
+            if (state.wrongLine) {
+                const toPos = getOrbLiveCenter(state.wrongLine.toOrb);
+                ctx.save();
+                ctx.strokeStyle = '#ff1744';
+                ctx.shadowColor = '#ff1744';
+                ctx.shadowBlur = 18;
+                ctx.lineWidth = 5.5;
+                ctx.lineCap = 'round';
+
+                if (state.wrongLine.fromOrb) {
+                    const fromPos = getOrbLiveCenter(state.wrongLine.fromOrb);
+                    ctx.setLineDash([10, 8]);
+                    ctx.beginPath();
+                    ctx.moveTo(fromPos.x, fromPos.y);
+                    ctx.lineTo(toPos.x, toPos.y);
+                    ctx.stroke();
+                }
+
+                ctx.setLineDash([]);
+                ctx.beginPath();
+                ctx.arc(toPos.x, toPos.y, state.orbRadius + 8 + Math.sin(state.pulsePhase * 4) * 3, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 4. Sparkle Particles
+            for (let i = state.particles.length - 1; i >= 0; i--) {
+                const p = state.particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vx *= 0.96;
+                p.vy *= 0.96;
+                p.alpha -= p.decay;
+
+                if (p.alpha <= 0) {
+                    state.particles.splice(i, 1);
+                    continue;
+                }
+
+                ctx.save();
+                ctx.globalAlpha = p.alpha;
+                ctx.fillStyle = p.color;
+                ctx.shadowColor = p.color;
+                ctx.shadowBlur = 8;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            requestAnimationFrame(renderLoop);
+        }
+
+        // --- Level Picker Modal Rendering ---
+        function renderLevelGrid() {
+            levelGrid.innerHTML = '';
+            LEVELS.forEach((lvl, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'level-card-btn' + (idx === state.currentLevelIndex ? ' active' : '');
+                const isDone = state.completedLevels.has(idx);
+
+                btn.innerHTML = `
+                    <div class="level-card-top">
+                        <span>LEVEL ${lvl.id}</span>
+                        <span>${isDone ? '⭐' : '☆'}</span>
+                    </div>
+                    <div class="level-card-title">${lvl.title}</div>
+                    <div class="level-card-sub">${lvl.hint}</div>
+                `;
+
+                btn.addEventListener('click', () => {
+                    ensureAudio();
+                    levelModal.classList.remove('open');
+                    startLevel(idx);
+                });
+
+                levelGrid.appendChild(btn);
+            });
+        }
+
+        // --- Event Listeners ---
+        soundToggleBtn.addEventListener('click', () => {
+            state.soundEnabled = !state.soundEnabled;
+            soundToggleBtn.textContent = state.soundEnabled ? '🔊' : '🔇';
+            if (state.soundEnabled) {
+                ensureAudio();
+                playCorrectChime(2);
+            }
+        });
+
+        nextRoundBtn.addEventListener('click', () => {
+            ensureAudio();
+            startLevel(state.currentLevelIndex + 1);
+        });
+
+        openLevelsBtn.addEventListener('click', () => {
+            renderLevelGrid();
+            levelModal.classList.add('open');
+        });
+
+        closeModalBtn.addEventListener('click', () => {
+            levelModal.classList.remove('open');
+        });
+
+        levelModal.addEventListener('click', (e) => {
+            if (e.target === levelModal) {
+                levelModal.classList.remove('open');
+            }
+        });
+
+        window.addEventListener('resize', resizeCanvas);
+
+        // --- Initialize Game on Load ---
+        window.onload = function () {
+            resizeCanvas();
+            startLevel(0);
+            renderLoop();
+        };
+    </script>
+</body>
+</html>

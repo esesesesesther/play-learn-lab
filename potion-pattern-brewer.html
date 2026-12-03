@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Potion Pattern Brewer</title>
+<style>
+  :root{
+    --pink:#ff7ac6; --hot:#ff4fb0; --lilac:#c58cff; --purple:#8a4dff;
+    --glow:0 0 12px rgba(255,140,220,.85),0 0 28px rgba(180,110,255,.6);
+    --brewA:#ffd1f0; --brewB:#ff5cb8; --brewC:#a04dff;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;min-height:100%;}
+  body{
+    font-family:"Comic Sans MS","Chalkboard SE","Baloo 2","Trebuchet MS",system-ui,sans-serif;
+    color:#fff;overflow-x:hidden;user-select:none;touch-action:manipulation;
+    background:linear-gradient(170deg,#ffc8ea 0%,#f59bd6 22%,#c97ee8 48%,#8a55d8 74%,#4a2399 100%) fixed;
+    display:flex;flex-direction:column;align-items:center;padding:10px 10px 28px;
+  }
+  .float-spark{position:fixed;pointer-events:none;z-index:0;opacity:0;text-shadow:0 0 8px #fff,0 0 14px var(--pink);
+    animation:drift-up linear infinite;}
+  @keyframes drift-up{0%{opacity:0;transform:translateY(0)}20%{opacity:.8}100%{opacity:0;transform:translateY(-60vh)}}
+
+  .wrap{position:relative;z-index:1;width:min(96vw,580px);display:flex;flex-direction:column;align-items:center;gap:10px;}
+  h1{margin:4px 0 0;text-align:center;font-size:clamp(26px,7.5vw,42px);
+    text-shadow:0 0 6px #fff,0 0 18px var(--hot),0 0 36px var(--purple);}
+  .topbar{width:100%;display:flex;justify-content:space-between;align-items:center;}
+  .right{display:flex;gap:8px;}
+  .pill{background:rgba(255,255,255,.2);border:2px solid rgba(255,255,255,.6);border-radius:999px;
+    padding:6px 14px;font-size:20px;color:#fff;font-family:inherit;box-shadow:var(--glow);backdrop-filter:blur(6px);}
+  button.pill{cursor:pointer;}
+
+  /* ---------- lab scene ---------- */
+  .scene{display:flex;align-items:flex-end;justify-content:center;gap:14px;height:clamp(110px,28vw,140px);}
+  .fairy{font-size:clamp(52px,15vw,74px);filter:drop-shadow(0 0 10px #fff) drop-shadow(0 0 20px var(--pink));
+    animation:hover 2.2s ease-in-out infinite;align-self:center;}
+  @keyframes hover{0%,100%{transform:translateY(-4px) rotate(-3deg)}50%{transform:translateY(6px) rotate(3deg)}}
+  .fairy.happy{animation:loop 1s ease-in-out;}
+  @keyframes loop{0%{transform:none}30%{transform:translateY(-30px) rotate(-20deg) scale(1.1)}60%{transform:translateY(-10px) rotate(200deg)}100%{transform:rotate(360deg)}}
+
+  .cauldron{position:relative;width:clamp(110px,30vw,150px);height:clamp(84px,23vw,112px);}
+  .pot{position:absolute;bottom:0;left:0;right:0;height:82%;
+    border-radius:14px 14px 50% 50% / 14px 14px 62% 62%;
+    background:radial-gradient(circle at 38% 30%,#6c47a3 0,#3a1d6e 55%,#1f0d45 100%);
+    box-shadow:0 0 18px rgba(160,77,255,.8),inset -8px -10px 18px rgba(0,0,0,.4);}
+  .pot::before,.pot::after{content:'';position:absolute;bottom:-8%;width:14%;height:16%;background:#2a1450;border-radius:0 0 6px 6px;}
+  .pot::before{left:18%}.pot::after{right:18%}
+  .rim{position:absolute;top:6%;left:-4%;right:-4%;height:20%;border-radius:50%;
+    background:linear-gradient(#7d55bd,#3a1d6e);box-shadow:0 2px 6px rgba(0,0,0,.4);}
+  .brew{position:absolute;top:9%;left:3%;right:3%;height:15%;border-radius:50%;
+    background:radial-gradient(ellipse,var(--brewA) 0,var(--brewB) 45%,var(--brewC) 100%);
+    box-shadow:0 0 18px var(--brewB),0 0 40px var(--brewC);animation:simmer 1.6s ease-in-out infinite;transition:background .8s;}
+  @keyframes simmer{50%{box-shadow:0 0 28px var(--brewB),0 0 60px var(--brewC);transform:scaleY(1.15)}}
+  .cauldron.boil .brew{animation:boil .25s ease-in-out 8;}
+  @keyframes boil{50%{transform:scale(1.08,1.6) translateY(-3px)}}
+  .cbub{position:absolute;border-radius:50%;pointer-events:none;z-index:3;
+    background:radial-gradient(circle at 35% 35%,#fff,var(--brewB) 60%,var(--brewC));
+    box-shadow:0 0 10px var(--brewB);animation:cbub 1.6s ease-out forwards;}
+  @keyframes cbub{0%{transform:translateY(0) scale(.4);opacity:1}100%{transform:translateY(-80px) scale(1.1);opacity:0}}
+
+  /* ---------- recipe ---------- */
+  .recipe{width:100%;padding:10px 10px 14px;border-radius:24px;
+    background:linear-gradient(160deg,rgba(255,255,255,.3),rgba(140,80,220,.25));
+    border:2px solid rgba(255,255,255,.6);box-shadow:var(--glow);backdrop-filter:blur(8px);}
+  .recipe-title{text-align:center;font-size:clamp(17px,4.6vw,22px);margin-bottom:22px;text-shadow:0 0 8px var(--hot);}
+  .seq{display:flex;justify-content:center;gap:clamp(8px,2.6vw,16px);}
+  .slot{position:relative;flex:1;max-width:92px;}
+  .jump{position:absolute;top:-24px;left:calc(-1 * clamp(8px,2.6vw,16px) / 2);transform:translateX(-50%);
+    background:#fff;color:var(--purple);font-weight:bold;border-radius:999px;padding:1px 7px;
+    font-size:clamp(12px,3.4vw,16px);box-shadow:0 0 10px #fff,0 0 16px var(--hot);
+    opacity:0;transition:opacity .4s, transform .4s;white-space:nowrap;}
+  .seq.hints .jump{opacity:1;animation:jumpy 1s ease-in-out infinite;}
+  @keyframes jumpy{50%{transform:translateX(-50%) translateY(-4px)}}
+
+  /* ---------- bottles (pure CSS) ---------- */
+  .bottle{display:flex;flex-direction:column;align-items:center;width:100%;}
+  .cork{width:30%;aspect-ratio:1.5;border-radius:5px 5px 2px 2px;
+    background:linear-gradient(90deg,#a8724a,#d9a57a 45%,#8a5a3a);}
+  .neck{width:34%;aspect-ratio:1.1;margin-bottom:-3px;
+    background:linear-gradient(90deg,rgba(255,255,255,.35),rgba(255,255,255,.1));
+    border-left:3px solid rgba(255,255,255,.85);border-right:3px solid rgba(255,255,255,.85);}
+  .flask{position:relative;width:100%;aspect-ratio:1;overflow:hidden;
+    border-radius:44% 44% 48% 48% / 40% 40% 60% 60%;
+    border:3px solid rgba(255,255,255,.85);
+    background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.4),rgba(255,255,255,.08) 60%);
+    box-shadow:0 0 14px var(--c2,#ff7ac6),0 0 30px var(--c1,#8a4dff),inset 0 0 14px rgba(255,255,255,.45);}
+  .liquid{position:absolute;left:0;right:0;bottom:0;height:var(--lvl,60%);
+    background:linear-gradient(to top,var(--c1,#8a4dff),var(--c2,#ff7ac6));
+    box-shadow:inset 0 0 18px rgba(255,255,255,.55);
+    animation:liquidGlow 2.2s ease-in-out infinite;transition:height .9s ease-out;}
+  .liquid::before{content:'';position:absolute;top:-7px;left:-15%;width:130%;height:14px;border-radius:50%;
+    background:var(--c2,#ff7ac6);filter:brightness(1.2);animation:slosh 2.6s ease-in-out infinite;}
+  @keyframes slosh{50%{transform:translateX(6%) rotate(3deg)}}
+  @keyframes liquidGlow{50%{filter:brightness(1.25) saturate(1.2)}}
+  .bub{position:absolute;bottom:4%;width:9%;aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.85);
+    animation:bubble 2.4s ease-in infinite;}
+  @keyframes bubble{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(-260%);opacity:0}}
+  .shine{position:absolute;top:12%;left:16%;width:16%;height:30%;border-radius:50%;z-index:1;
+    background:rgba(255,255,255,.55);transform:rotate(22deg);}
+  .label{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;font-weight:bold;
+    color:#fff;text-shadow:0 0 3px #4a1a7a,0 0 3px #4a1a7a,0 0 10px #ff6ec7,0 2px 0 #4a1a7a;}
+  .seq .label{font-size:clamp(20px,6vw,32px);}
+
+  .bottle.mystery .flask{border-style:dashed;box-shadow:0 0 14px #fff,0 0 26px var(--hot);animation:askPulse 1.3s ease-in-out infinite;}
+  .bottle.mystery .liquid{height:0;}
+  .bottle.mystery .label{font-size:clamp(26px,8vw,40px);}
+  @keyframes askPulse{50%{box-shadow:0 0 22px #fff,0 0 44px var(--hot),0 0 60px var(--lilac)}}
+  .bottle.filled .flask{border-style:solid;animation:none;}
+  .seq.done .bottle{animation:wave .6s ease-in-out;}
+  @keyframes wave{50%{transform:translateY(-14px) scale(1.06)}}
+
+  /* ---------- choices ---------- */
+  .ask{font-size:clamp(18px,5vw,24px);text-align:center;text-shadow:0 0 8px var(--hot);}
+  .choices{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(10px,3vw,20px);padding:0 4px;}
+  .choice{background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.45);border-radius:26px;
+    padding:clamp(8px,2.4vw,14px) clamp(14px,4vw,24px) clamp(10px,3vw,16px);cursor:pointer;font-family:inherit;color:#fff;
+    box-shadow:var(--glow);transition:transform .15s, opacity .4s, filter .4s;}
+  .choice:active{transform:scale(.94);}
+  .choice .label{font-size:clamp(32px,10vw,50px);}
+  .choice.fizzle{opacity:.3;filter:grayscale(.8);pointer-events:none;animation:wobble .5s;}
+  @keyframes wobble{20%{transform:rotate(-12deg)}40%{transform:rotate(10deg)}60%{transform:rotate(-6deg)}80%{transform:rotate(4deg)}}
+  .choice.pour{animation:pour 1s ease-in forwards;pointer-events:none;}
+  @keyframes pour{40%{transform:translateY(-30px) rotate(-35deg)}100%{transform:translateY(-60px) rotate(-60deg) scale(.6);opacity:0}}
+  .choice.hint{animation:hintGlow .9s ease-in-out 3;}
+  @keyframes hintGlow{50%{box-shadow:0 0 20px #fff,0 0 44px #ffe066;background:rgba(255,240,150,.3)}}
+
+  /* ---------- message + overlays ---------- */
+  .msg{width:100%;min-height:58px;padding:10px 14px;border-radius:20px;text-align:center;
+    font-size:clamp(18px,4.8vw,24px);line-height:1.3;display:flex;align-items:center;justify-content:center;
+    background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.55);box-shadow:var(--glow);backdrop-filter:blur(6px);}
+  .msg.good{background:rgba(255,250,180,.3);}
+  .msg.soft{background:rgba(255,180,225,.3);}
+  .btn{font-family:inherit;font-size:clamp(18px,5vw,22px);color:#fff;cursor:pointer;padding:12px 24px;border-radius:999px;
+    border:2px solid rgba(255,255,255,.85);background:linear-gradient(135deg,var(--hot),var(--purple));
+    box-shadow:0 0 12px #ffb3e6,0 0 26px rgba(150,90,255,.8);}
+  .btn:active{transform:scale(.94);}
+  .overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px;
+    background:rgba(70,20,130,.5);backdrop-filter:blur(5px);}
+  .overlay.hidden{display:none;}
+  .card{width:min(92vw,420px);text-align:center;padding:26px 20px;border-radius:30px;
+    background:linear-gradient(160deg,#ffb8e3,#c98bf0 55%,#7d4fe0);border:3px solid #fff;
+    box-shadow:0 0 30px #fff,0 0 60px var(--hot);animation:pop .4s ease-out;}
+  @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+  .card .big{font-size:66px;filter:drop-shadow(0 0 12px #fff);}
+  .card h2{margin:6px 0;font-size:28px;text-shadow:0 0 10px #fff,0 0 20px var(--hot);}
+  .card p{font-size:20px;line-height:1.4;margin:8px 0 18px;}
+  .confetti{position:fixed;top:-50px;z-index:30;pointer-events:none;animation:fall linear forwards;}
+  @keyframes fall{to{transform:translateY(110vh) rotate(540deg);opacity:.8}}
+  .spark{position:fixed;z-index:16;pointer-events:none;font-size:22px;animation:burst .9s ease-out forwards;}
+  @keyframes burst{to{transform:translate(var(--x),var(--y)) scale(.3);opacity:0}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <h1>🧪 Potion Pattern Brewer</h1>
+
+  <div class="topbar">
+    <div class="pill" id="stars">⭐ 0</div>
+    <div class="right">
+      <button class="pill" id="hintBtn" aria-label="Hint">💡</button>
+      <button class="pill" id="soundBtn" aria-label="Sound on or off">🔊</button>
+    </div>
+  </div>
+
+  <div class="scene">
+    <div class="fairy" id="fairy">🧚‍♀️</div>
+    <div class="cauldron" id="cauldron">
+      <div class="pot"></div><div class="rim"></div><div class="brew"></div>
+    </div>
+  </div>
+
+  <div class="recipe">
+    <div class="recipe-title">📜 The recipe pattern:</div>
+    <div class="seq" id="seq"></div>
+  </div>
+
+  <div class="ask">Which bottle comes next? 👇</div>
+  <div class="choices" id="choices"></div>
+
+  <div class="msg" id="msg">Help the fairy finish the potion!</div>
+</div>
+
+<div class="overlay" id="startOverlay">
+  <div class="card">
+    <div class="big">🧚‍♀️🧪</div>
+    <h2>Potion Pattern Brewer</h2>
+    <p>The fairy's recipe is a <b>number pattern</b>.<br>
+       Look at the bottles, then tap the one that <b>comes next!</b></p>
+    <button class="btn" id="playBtn">Let's Brew ✨</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="doneOverlay">
+  <div class="card">
+    <div class="big" id="doneIcon">🧪</div>
+    <h2>Potion complete!</h2>
+    <p>You brewed the<br><b id="potionName">Sparkle Potion</b>! 💖</p>
+    <button class="btn" id="moreBtn">Brew Another ➜</button>
+  </div>
+</div>
+
+<script>
+// ===== LOGIC-START (pure maths, no screen code) =====
+const Logic = (() => {
+  const SHOW = 4;                         // bottles shown before the "?"
+  const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  // every number shown or offered stays between 0 and 100
+  const PATTERNS = {
+    up1:    { step: 1,  name: 'counting up by 1s',   start: () => rand(0, 20) },
+    down1:  { step: -1, name: 'counting down by 1s', start: () => rand(5, 20) },
+    up2:    { step: 2,  name: 'counting by 2s',      start: () => 2 * rand(0, 10) },
+    up2odd: { step: 2,  name: 'counting by 2s',      start: () => 2 * rand(0, 9) + 1 },
+    up5:    { step: 5,  name: 'counting by 5s',      start: () => 5 * rand(0, 10) },
+    up10:   { step: 10, name: 'counting by 10s',     start: () => 10 * rand(0, 6) },
+    down2:  { step: -2, name: 'counting down by 2s', start: () => 2 * rand(5, 15) },
+  };
+  function poolFor(stars) {
+    if (stars < 3) return ['up1', 'down1'];
+    if (stars < 6) return ['up1', 'down1', 'up2'];
+    if (stars < 10) return ['up2', 'up5', 'down1', 'up1'];
+    return ['up2', 'up2odd', 'up5', 'up10', 'down1', 'down2'];
+  }
+  const ok = v => Number.isInteger(v) && v >= 0 && v <= 100;
+
+  // two wrong answers based on real mistakes children make
+  function distractors(seq, ans, step) {
+    const last = seq[seq.length - 1], dir = Math.sign(step);
+    const first = Math.abs(step) > 1 ? last + dir : ans + step;   // "just counted by 1" or "skipped one"
+    const rest = shuffle([ans + 1, ans - 1, ans + step, last + dir, ans + 2, ans - 2, last]);
+    const out = [];
+    for (const v of [first, ...rest]) if (ok(v) && v !== ans && !out.includes(v)) { out.push(v); if (out.length === 2) break; }
+    for (let k = 3; out.length < 2; k++)                         // safety net
+      for (const v of [ans + k, ans - k]) if (ok(v) && v !== ans && !out.includes(v) && out.length < 2) out.push(v);
+    return out;
+  }
+
+  function makeRound(stars, force) {
+    const key = force || pick(poolFor(stars));
+    const p = PATTERNS[key];
+    const s = p.start();
+    const seq = Array.from({ length: SHOW }, (_, i) => s + i * p.step);
+    const answer = s + SHOW * p.step;
+    const choices = shuffle([answer, ...distractors(seq, answer, p.step)]);
+    return { key, step: p.step, name: p.name, seq, answer, choices };
+  }
+  const isCorrect = (round, v) => v === round.seq[round.seq.length - 1] + round.step;
+
+  return { PATTERNS, makeRound, isCorrect, poolFor, SHOW };
+})();
+// ===== LOGIC-END =====
+
+(() => {
+  let round = null, stars = 0, busy = false, soundOn = true, misses = 0, hintTimer = null;
+  const $ = id => document.getElementById(id);
+  const seqEl = $('seq'), choicesEl = $('choices'), msgEl = $('msg');
+  const COLORS = [['#8a2be2', '#ff6ec7'], ['#6a3df0', '#d98cff'], ['#c2188f', '#ffa3dc'], ['#7b3fe4', '#ff9ad5'], ['#9d2bd6', '#ffc2f0']];
+  const POTIONS = [['Sparkle Giggle Potion', '🫧'], ['Rainbow Hiccup Brew', '🌈'], ['Moonbeam Fizz', '🌙'],
+                   ['Unicorn Sneeze Elixir', '🦄'], ['Glitter Dream Tonic', '✨'], ['Butterfly Wiggle Juice', '🦋'], ['Starlight Snuggle Syrup', '⭐']];
+  const BREWS = [['#ffd1f0', '#ff5cb8', '#a04dff'], ['#e6d1ff', '#b36bff', '#6a2fd0'], ['#fff0b8', '#ff8fc8', '#c04dff'], ['#d1f3ff', '#c58cff', '#ff5cb8']];
+
+  /* ---------- sound + voice ---------- */
+  let ac = null;
+  function tone(f, d = .25, delay = 0, vol = .15, type = 'sine') {
+    if (!soundOn) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.value = f;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(vol, t + .02);
+      g.gain.exponentialRampToValueAtTime(.001, t + d);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d + .05);
+    } catch (e) {}
+  }
+  let voice = null;
+  function pickVoice() {
+    const vs = speechSynthesis.getVoices();
+    voice = vs.find(v => /^en/i.test(v.lang) && /(female|samantha|karen|victoria|zira|serena|moira|tessa|fiona|libby|sonia)/i.test(v.name))
+         || vs.find(v => /^en/i.test(v.lang)) || null;
+  }
+  if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+  function speak(t) {
+    if (!soundOn || !('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(t);
+    if (voice) u.voice = voice;
+    u.pitch = 1.35; u.rate = .88; speechSynthesis.speak(u);
+  }
+  function say(html, mood = '', voiceText = null) {
+    msgEl.innerHTML = html; msgEl.className = 'msg' + (mood ? ' ' + mood : '');
+    if (voiceText) speak(voiceText);
+  }
+
+  /* ---------- drawing ---------- */
+  const stepText = () => (round.step > 0 ? '+' : '−') + Math.abs(round.step);
+  const stepWords = () => round.step > 0 ? `${Math.abs(round.step)} more` : `${Math.abs(round.step)} less`;
+  function level(v) {
+    const all = [...round.seq, round.answer], max = Math.max(...all, 1);
+    return Math.round(28 + 58 * (v / max)) + '%';
+  }
+  function bottleHTML(text, colors, lvl, extra = '') {
+    const bubs = [18, 48, 72].map((x, i) => `<i class="bub" style="left:${x}%;animation-delay:${i * .7 + Math.random() * .5}s"></i>`).join('');
+    return `<div class="bottle ${extra}" style="--c1:${colors[0]};--c2:${colors[1]}">
+      <div class="cork"></div><div class="neck"></div>
+      <div class="flask"><div class="liquid" style="--lvl:${lvl}">${bubs}</div><div class="shine"></div><div class="label">${text}</div></div>
+    </div>`;
+  }
+  function draw() {
+    seqEl.className = 'seq';
+    seqEl.innerHTML = round.seq.map((v, i) =>
+      `<div class="slot">${i ? `<span class="jump">${stepText()}</span>` : ''}${bottleHTML(v, COLORS[i % COLORS.length], level(v))}</div>`
+    ).join('') + `<div class="slot" id="mysterySlot"><span class="jump">${stepText()}</span>${bottleHTML('?', COLORS[4], '0%', 'mystery')}</div>`;
+
+    choicesEl.innerHTML = '';
+    round.choices.forEach((v, i) => {
+      const b = document.createElement('button');
+      b.className = 'choice';
+      b.setAttribute('aria-label', 'Bottle ' + v);
+      b.innerHTML = bottleHTML(v, COLORS[(i * 2 + 1) % COLORS.length], '62%');
+      b.addEventListener('click', () => choose(v, b));
+      choicesEl.appendChild(b);
+    });
+  }
+  const readOut = () => round.seq.join(', ') + '... what comes next?';
+
+  /* ---------- rounds ---------- */
+  function newRound(announce = true) {
+    round = Logic.makeRound(stars);
+    busy = false; misses = 0; clearTimeout(hintTimer);
+    draw();
+    say(`<b>${round.seq.join(', ')}, ?</b> — what comes next? 🧪`, '', announce ? readOut() : null);
+  }
+
+  function showHints() { seqEl.classList.add('hints'); }
+
+  function choose(v, el) {
+    if (busy) return;
+    if (Logic.isCorrect(round, v)) return correct(v, el);
+
+    misses++;
+    el.classList.add('fizzle');
+    tone(300, .25, 0, .1, 'triangle'); tone(250, .3, .15, .1, 'triangle');
+    showHints();
+    const last = round.seq[round.seq.length - 1];
+    say(`Not <b>${v}</b> — look at the magic jumps: <b>${stepText()}</b> each time! What is ${stepWords()} than <b>${last}</b>?`, 'soft',
+        `Hmm, not ${v}. Each bottle is ${stepWords()}. What is ${stepWords()} than ${last}?`);
+  }
+
+  function correct(v, el) {
+    busy = true;
+    el.classList.add('pour');
+    [0, 4, 7, 12].forEach((s, k) => tone(587 * Math.pow(2, s / 12), .35, k * .1, .14));
+
+    setTimeout(() => {
+      const slot = $('mysterySlot');
+      const b = slot.querySelector('.bottle');
+      b.classList.remove('mystery'); b.classList.add('filled');
+      b.style.setProperty('--c1', COLORS[4][0]); b.style.setProperty('--c2', COLORS[4][1]);
+      b.querySelector('.label').textContent = v;
+      requestAnimationFrame(() => b.querySelector('.liquid').style.setProperty('--lvl', level(v)));
+      showHints();
+      seqEl.classList.add('done');
+      say(`<b>${v}!</b> 🎉 You were <b>${round.name}</b>!`, 'good',
+          `${[...round.seq, v].join(', ')}! Yes! You were ${round.name}!`);
+    }, 600);
+
+    setTimeout(() => {
+      const c = $('cauldron');
+      c.classList.remove('boil'); void c.offsetWidth; c.classList.add('boil');
+      for (let k = 0; k < 10; k++) setTimeout(cauldronBubble, k * 90);
+      const r = c.getBoundingClientRect();
+      burst(r.left + r.width / 2, r.top + r.height * .2);
+      const f = $('fairy'); f.classList.remove('happy'); void f.offsetWidth; f.classList.add('happy');
+      tone(1047, .3, 0, .08); tone(1319, .3, .12, .08); tone(1568, .5, .24, .08);
+      stars++; $('stars').textContent = '⭐ ' + stars;
+    }, 1500);
+
+    setTimeout(() => {
+      $('fairy').classList.remove('happy');
+      if (stars % 5 === 0) potionDone(); else newRound();
+    }, 3900);
+  }
+
+  function potionDone() {
+    const [name, icon] = POTIONS[(stars / 5 - 1) % POTIONS.length];
+    $('potionName').textContent = name; $('doneIcon').textContent = icon;
+    const brew = BREWS[(stars / 5) % BREWS.length];
+    document.documentElement.style.setProperty('--brewA', brew[0]);
+    document.documentElement.style.setProperty('--brewB', brew[1]);
+    document.documentElement.style.setProperty('--brewC', brew[2]);
+    confetti();
+    speak(`Hooray! You brewed the ${name}!`);
+    $('doneOverlay').classList.remove('hidden');
+  }
+
+  /* ---------- hint ---------- */
+  $('hintBtn').onclick = () => {
+    if (busy) return;
+    showHints();
+    const last = round.seq[round.seq.length - 1];
+    say(`Each bottle is <b>${stepText()}</b>. What is ${stepWords()} than <b>${last}</b>? 💡`, '',
+        `Each bottle is ${stepWords()}. What is ${stepWords()} than ${last}?`);
+    if (misses >= 2) {                // after two misses, glow the right bottle
+      const btn = [...choicesEl.children].find(b => Number(b.querySelector('.label').textContent) === round.answer);
+      btn.classList.add('hint');
+      hintTimer = setTimeout(() => btn.classList.remove('hint'), 3000);
+    }
+  };
+
+  /* ---------- effects ---------- */
+  function cauldronBubble() {
+    const c = $('cauldron'), b = document.createElement('div');
+    b.className = 'cbub';
+    const s = 8 + Math.random() * 14;
+    b.style.width = b.style.height = s + 'px';
+    b.style.left = (15 + Math.random() * 70) + '%';
+    b.style.top = '0';
+    c.appendChild(b);
+    setTimeout(() => b.remove(), 1700);
+  }
+  setInterval(() => { if (document.visibilityState === 'visible') cauldronBubble(); }, 900);
+
+  function burst(x, y) {
+    for (let k = 0; k < 12; k++) {
+      const s = document.createElement('div');
+      s.className = 'spark'; s.textContent = ['✨', '💖', '⭐'][k % 3];
+      s.style.left = x + 'px'; s.style.top = y + 'px';
+      const ang = (k / 12) * Math.PI * 2;
+      s.style.setProperty('--x', Math.cos(ang) * 90 + 'px');
+      s.style.setProperty('--y', Math.sin(ang) * 70 - 30 + 'px');
+      document.body.appendChild(s);
+      setTimeout(() => s.remove(), 950);
+    }
+  }
+  function confetti() {
+    const bits = ['💖', '✨', '🌟', '💜', '🧪', '🌸', '🫧'];
+    for (let k = 0; k < 45; k++) {
+      const s = document.createElement('div');
+      s.className = 'confetti'; s.textContent = bits[k % bits.length];
+      s.style.left = Math.random() * 100 + 'vw';
+      s.style.fontSize = (18 + Math.random() * 22) + 'px';
+      const dur = 2.2 + Math.random() * 2;
+      s.style.animationDuration = dur + 's';
+      s.style.animationDelay = Math.random() * .6 + 's';
+      document.body.appendChild(s);
+      setTimeout(() => s.remove(), (dur + .7) * 1000);
+    }
+  }
+  for (let k = 0; k < 22; k++) {
+    const s = document.createElement('div');
+    s.className = 'float-spark';
+    s.textContent = ['✦', '✧', '·', '○'][k % 4];
+    s.style.left = Math.random() * 100 + 'vw';
+    s.style.top = (60 + Math.random() * 45) + 'vh';
+    s.style.fontSize = (8 + Math.random() * 16) + 'px';
+    s.style.animationDuration = (6 + Math.random() * 6) + 's';
+    s.style.animationDelay = (Math.random() * 6) + 's';
+    document.body.appendChild(s);
+  }
+
+  /* ---------- buttons ---------- */
+  $('soundBtn').onclick = () => {
+    soundOn = !soundOn;
+    $('soundBtn').textContent = soundOn ? '🔊' : '🔇';
+    if (!soundOn && 'speechSynthesis' in window) speechSynthesis.cancel();
+  };
+  $('playBtn').onclick = () => {
+    $('startOverlay').classList.add('hidden');
+    tone(784, .3); tone(1047, .4, .12);
+    speak('Look at the pattern. ' + readOut());
+  };
+  $('moreBtn').onclick = () => { $('doneOverlay').classList.add('hidden'); newRound(); };
+
+  newRound(false);
+})();
+</script>
+</body>
+</html>

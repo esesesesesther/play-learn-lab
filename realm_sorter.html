@@ -1,0 +1,2192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Realm Sorter — Mystical Maths &amp; Whispering Sanctuary</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-display: 'Fredoka', 'Comic Sans MS', cursive, sans-serif;
+      --font-body: 'Nunito', sans-serif;
+    }
+
+    body {
+      font-family: var(--font-body);
+      background:
+        radial-gradient(circle at 14% 18%, rgba(255, 182, 222, 0.28) 0%, transparent 45%),
+        radial-gradient(circle at 86% 16%, rgba(167, 139, 250, 0.34) 0%, transparent 50%),
+        radial-gradient(circle at 50% 88%, rgba(244, 114, 182, 0.28) 0%, transparent 55%),
+        linear-gradient(150deg, #240b4c 0%, #4c1d95 36%, #86198f 72%, #db2777 100%);
+      background-attachment: fixed;
+      min-height: 100vh;
+      overflow-x: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: var(--font-display);
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.25; transform: scale(0.8); }
+      50% { opacity: 0.95; transform: scale(1.25); }
+    }
+
+    @keyframes floatSparkle {
+      0% { transform: translateY(0px) translateX(0px) rotate(0deg); opacity: 0; }
+      20% { opacity: 0.85; }
+      80% { opacity: 0.75; }
+      100% { transform: translateY(-95px) translateX(18px) rotate(180deg); opacity: 0; }
+    }
+
+    @keyframes gentleFloat {
+      0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
+      50% { transform: translateY(-10px) rotate(1.5deg); }
+    }
+
+    @keyframes petEntrance {
+      0% { opacity: 0; transform: scale(0.45) translateY(24px); }
+      70% { opacity: 1; transform: scale(1.06) translateY(-4px); }
+      100% { opacity: 1; transform: scale(1) translateY(0px); }
+    }
+
+    @keyframes gentleWobble {
+      0%, 100% { transform: translateX(0) rotate(0deg); }
+      20% { transform: translateX(-10px) rotate(-4deg); }
+      40% { transform: translateX(10px) rotate(4deg); }
+      60% { transform: translateX(-7px) rotate(-2deg); }
+      80% { transform: translateX(7px) rotate(2deg); }
+    }
+
+    @keyframes portalPulse {
+      0%, 100% {
+        transform: scale(1.015);
+        box-shadow: 0 0 26px rgba(255, 255, 255, 0.65), 0 14px 28px rgba(0, 0, 0, 0.25);
+      }
+      50% {
+        transform: scale(1.045);
+        box-shadow: 0 0 36px rgba(255, 255, 255, 0.92), 0 18px 34px rgba(0, 0, 0, 0.3);
+      }
+    }
+
+    @keyframes burstStar {
+      0% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(0.4) rotate(0deg);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1.35) rotate(160deg);
+      }
+    }
+
+    @keyframes gemDrop {
+      0% { opacity: 0; transform: translateY(-34px) scale(0.5) rotate(-18deg); }
+      70% { opacity: 1; transform: translateY(3px) scale(1.12) rotate(6deg); }
+      100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+    }
+
+    @keyframes jarWiggle {
+      0%, 100% { transform: rotate(0deg); }
+      25% { transform: rotate(-4deg); }
+      50% { transform: rotate(4deg); }
+      75% { transform: rotate(-2deg); }
+    }
+
+    @keyframes formulaPop {
+      0% { opacity: 0; transform: scale(0.75) translateY(8px); }
+      70% { opacity: 1; transform: scale(1.06) translateY(-2px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .star-dot {
+      position: absolute;
+      border-radius: 9999px;
+      background: #ffffff;
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
+      animation: twinkle var(--dur, 3.5s) ease-in-out infinite;
+      animation-delay: var(--delay, 0s);
+      pointer-events: none;
+    }
+
+    .sparkle-mote {
+      position: absolute;
+      pointer-events: none;
+      animation: floatSparkle var(--dur, 6s) linear infinite;
+      animation-delay: var(--delay, 0s);
+      filter: drop-shadow(0 0 6px rgba(255, 240, 250, 0.8));
+    }
+
+    .pet-floating {
+      animation: gentleFloat 3.2s ease-in-out infinite;
+    }
+
+    .pet-entering {
+      animation: petEntrance 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .pet-wobble {
+      animation: gentleWobble 0.52s ease-in-out;
+    }
+
+    .portal-highlight {
+      animation: portalPulse 1.3s ease-in-out infinite;
+    }
+
+    .gem-drop-anim {
+      animation: gemDrop 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .jar-wiggle-anim {
+      animation: jarWiggle 0.48s ease-in-out;
+    }
+
+    .formula-pop-anim {
+      animation: formulaPop 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Glassy Starlight Gem Jar */
+    .gem-jar-glass {
+      background: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.24) 0%,
+        rgba(244, 114, 182, 0.14) 55%,
+        rgba(167, 139, 250, 0.3) 100%
+      );
+      border: 3px solid rgba(255, 255, 255, 0.78);
+      box-shadow:
+        inset 6px 0 14px rgba(255, 255, 255, 0.35),
+        inset -6px 0 12px rgba(99, 102, 241, 0.22),
+        0 14px 28px rgba(24, 6, 56, 0.35);
+    }
+
+    .gem-jar-liquid {
+      transition: height 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      background: linear-gradient(
+        180deg,
+        rgba(253, 224, 71, 0.38) 0%,
+        rgba(244, 114, 182, 0.45) 55%,
+        rgba(139, 92, 246, 0.54) 100%
+      );
+    }
+
+    /* Portal Custom Palettes */
+    .portal-forest {
+      background: linear-gradient(160deg, #10b981 0%, #059669 48%, #f472b6 100%);
+      border: 3px solid rgba(255, 255, 255, 0.7);
+      box-shadow: 0 12px 26px rgba(16, 185, 129, 0.35), inset 0 2px 10px rgba(255, 255, 255, 0.45);
+    }
+
+    .portal-cave {
+      background: linear-gradient(160deg, #8b5cf6 0%, #6366f1 50%, #2563eb 100%);
+      border: 3px solid rgba(255, 255, 255, 0.7);
+      box-shadow: 0 12px 26px rgba(99, 102, 241, 0.4), inset 0 2px 10px rgba(255, 255, 255, 0.4);
+    }
+
+    .portal-cloud {
+      background: linear-gradient(160deg, #ffffff 0%, #fdf2f8 52%, #fbcfe8 100%);
+      border: 3px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 12px 26px rgba(244, 114, 182, 0.35), inset 0 2px 12px rgba(255, 255, 255, 0.9);
+    }
+
+    .portal-card {
+      transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+
+    .portal-card:hover {
+      transform: translateY(-4px) scale(1.015);
+    }
+
+    .portal-card:active {
+      transform: scale(0.985);
+    }
+
+    .burst-particle {
+      position: fixed;
+      pointer-events: none;
+      z-index: 60;
+      font-size: 1.5rem;
+      animation: burstStar 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .flying-gem {
+      position: fixed;
+      pointer-events: none;
+      z-index: 70;
+      font-size: 1.75rem;
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.65s ease;
+      filter: drop-shadow(0 0 10px rgba(253, 224, 71, 0.9));
+    }
+
+    .tactile-btn {
+      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+    }
+    .tactile-btn:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.04);
+    }
+    .tactile-btn:active {
+      transform: translateY(2px);
+    }
+  </style>
+</head>
+<body class="text-white relative">
+  <!-- Decorative Twinkling Stars & Floating Magical Sparkles Layer -->
+  <div id="sky-decorations" class="fixed inset-0 overflow-hidden pointer-events-none z-0" aria-hidden="true"></div>
+
+  <!-- Main Responsive Game Container -->
+  <div class="relative z-10 max-w-6xl mx-auto min-h-screen flex flex-col justify-between px-3 sm:px-6 py-3 sm:py-4 gap-3">
+
+    <!-- Top Header, View Tabs & Controls Bar -->
+    <header class="flex flex-wrap items-center justify-between gap-2 sm:gap-3 bg-white/15 backdrop-blur-md border border-white/30 rounded-3xl px-4 py-2.5 shadow-lg">
+      <!-- Title & Tier Badge -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-pink-300 via-purple-300 to-indigo-400 flex items-center justify-center text-2xl sm:text-3xl shadow-md">
+          ✨
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="font-display text-xl sm:text-3xl font-bold tracking-wide text-white drop-shadow">
+              Realm Sorter
+            </h1>
+            <span
+              id="tier-badge"
+              class="font-display text-xs sm:text-sm font-bold px-2.5 py-0.5 rounded-full bg-amber-300 text-purple-950 shadow"
+            >
+              Tier 1 • Foundations
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-pink-100 font-semibold">
+            Streak: <span id="streak-count" class="text-white font-extrabold">0</span> •
+            <span id="tier-progress-text">5 in a row unlocks Tier 2 (× 7 &amp; Squares)!</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- View Switcher Tabs -->
+      <nav aria-label="Game Views" class="flex items-center gap-1.5 bg-purple-950/35 p-1 rounded-2xl border border-white/25">
+        <button
+          id="tab-sort-btn"
+          type="button"
+          class="tactile-btn px-3 sm:px-4 py-1.5 rounded-xl font-display font-bold text-xs sm:text-sm bg-white text-purple-950 shadow cursor-pointer"
+          aria-pressed="true"
+        >
+          🔮 Sort Portals
+        </button>
+        <button
+          id="tab-sanctuary-btn"
+          type="button"
+          class="tactile-btn relative px-3 sm:px-4 py-1.5 rounded-xl font-display font-bold text-xs sm:text-sm text-pink-100 hover:bg-white/15 cursor-pointer flex items-center gap-1.5"
+          aria-pressed="false"
+        >
+          <span>🏡 Sanctuary &amp; Quests</span>
+          <span
+            id="sanctuary-badge"
+            class="hidden bg-amber-300 text-purple-950 text-[11px] font-extrabold px-1.5 py-0.2 rounded-full"
+          >
+            0
+          </span>
+        </button>
+      </nav>
+
+      <!-- Score, Tier Toggle & Utility Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Starlight Gems Pill -->
+        <div
+          class="flex items-center gap-1.5 bg-amber-300/25 border border-amber-200/60 rounded-2xl px-3 py-1.5 shadow-inner"
+          title="Starlight Gems collected"
+        >
+          <span class="text-lg sm:text-xl" aria-hidden="true">💎</span>
+          <span class="font-display text-base sm:text-lg font-bold text-amber-100" id="star-count">2</span>
+          <span class="text-xs font-bold text-amber-200 hidden sm:inline">Gems</span>
+        </div>
+
+        <!-- Tier 2 Quick Unlock / Toggle Button -->
+        <button
+          id="tier-unlock-btn"
+          type="button"
+          class="tactile-btn flex items-center gap-1.5 bg-purple-500/40 hover:bg-purple-500/55 border border-purple-200/60 text-white font-bold text-xs px-3 py-2 rounded-2xl shadow cursor-pointer"
+          title="Unlock Tier 2 (× 7 & Squares) now or switch between unlocked tiers"
+        >
+          <span aria-hidden="true">🚀</span>
+          <span id="tier-unlock-label">Unlock Tier 2</span>
+        </button>
+
+        <!-- On-Demand Hint Button -->
+        <button
+          id="helper-toggle-btn"
+          type="button"
+          class="tactile-btn flex items-center gap-1.5 bg-amber-300/30 hover:bg-amber-300/45 border border-amber-200/75 text-white font-bold text-xs px-3 py-2 rounded-2xl shadow cursor-pointer"
+          aria-pressed="false"
+          title="Show or hide thinking hints on each portal card"
+        >
+          <span aria-hidden="true">💡</span>
+          <span id="helper-toggle-label">Hint</span>
+        </button>
+
+        <!-- Sound Toggle Button -->
+        <button
+          id="sound-toggle-btn"
+          type="button"
+          class="tactile-btn flex items-center gap-1.5 bg-indigo-400/30 hover:bg-indigo-400/45 border border-indigo-200/60 text-white font-bold text-xs px-3 py-2 rounded-2xl shadow cursor-pointer"
+          aria-pressed="false"
+          title="Toggle gentle chimes"
+        >
+          <span id="sound-icon" aria-hidden="true">🔊</span>
+          <span id="sound-label" class="hidden md:inline">Sound</span>
+        </button>
+
+        <!-- Reset Button -->
+        <button
+          id="reset-btn"
+          type="button"
+          class="tactile-btn flex items-center gap-1.5 bg-rose-400/35 hover:bg-rose-400/50 border border-rose-200/60 text-white font-bold text-xs px-3 py-2 rounded-2xl shadow cursor-pointer"
+          title="Reset progress, sanctuary family, and quests"
+        >
+          <span aria-hidden="true">🔄</span>
+          <span>Reset</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ========================================================== -->
+    <!-- VIEW 1: SORT PORTALS (MAIN GAMEPLAY)                        -->
+    <!-- ========================================================== -->
+    <div id="view-sort" class="flex-1 flex flex-col justify-between gap-3">
+      <!-- Active Round Rules Strip -->
+      <section
+        aria-label="Current Round Portal Rules"
+        class="bg-white/15 backdrop-blur-md border border-white/30 rounded-3xl px-3 sm:px-5 py-2 shadow-md flex flex-wrap items-center justify-between gap-2"
+      >
+        <div class="text-xs sm:text-sm font-extrabold text-pink-100 flex items-center gap-2">
+          <span>🧭 Round Rules:</span>
+          <span class="text-white">Match the pet’s collar number to the right portal rule!</span>
+        </div>
+        <button
+          id="new-round-rules-btn"
+          type="button"
+          class="tactile-btn text-xs font-extrabold bg-white/20 hover:bg-white/30 border border-white/40 text-white px-3 py-1 rounded-full cursor-pointer"
+        >
+          🎲 Shuffle 3 Rules
+        </button>
+      </section>
+
+      <!-- Top 3 Mystical Portals -->
+      <section
+        aria-label="Mystical Portals"
+        class="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4"
+      >
+        <!-- 1. Enchanted Forest (Green / Pink) -->
+        <button
+          id="portal-forest"
+          type="button"
+          data-portal="forest"
+          class="portal-card portal-forest rounded-3xl p-3.5 sm:p-4 text-left flex flex-col justify-between min-h-[155px] sm:min-h-[175px] cursor-pointer focus:outline-none focus:ring-4 focus:ring-white/80"
+          aria-label="Enchanted Forest Portal"
+        >
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span
+                id="rule-badge-forest"
+                class="inline-block text-[11px] sm:text-xs font-extrabold uppercase tracking-wider bg-pink-600/90 text-white px-2.5 py-0.5 rounded-full shadow-sm mb-1"
+              >
+                Times Table
+              </span>
+              <h2 class="font-display text-lg sm:text-xl font-bold text-white drop-shadow">
+                Enchanted Forest
+              </h2>
+            </div>
+            <span class="text-2xl sm:text-3xl drop-shadow" aria-hidden="true">🌲🌸</span>
+          </div>
+
+          <!-- Oversized Visual Rule Symbol -->
+          <div
+            id="rule-symbol-forest"
+            class="font-display text-4xl sm:text-5xl font-bold text-white drop-shadow my-1.5 tracking-tight leading-tight"
+          >
+            × 3
+          </div>
+
+          <!-- On-Demand Card Hint (Hidden until 💡 Hint is clicked) -->
+          <div
+            id="portal-hint-forest"
+            class="hidden text-xs font-extrabold bg-black/40 text-amber-100 border border-amber-200/60 rounded-xl px-2.5 py-1.5 mb-1.5"
+          ></div>
+
+          <div class="flex items-center justify-between text-xs font-extrabold text-white/95 bg-black/25 rounded-2xl px-3 py-1.5">
+            <span id="rule-desc-forest">Multiples of 3</span>
+            <span class="bg-white/25 px-2 py-0.5 rounded-xl" id="count-forest">0 sent</span>
+          </div>
+        </button>
+
+        <!-- 2. Crystal Cave (Purple / Blue) -->
+        <button
+          id="portal-cave"
+          type="button"
+          data-portal="cave"
+          class="portal-card portal-cave rounded-3xl p-3.5 sm:p-4 text-left flex flex-col justify-between min-h-[155px] sm:min-h-[175px] cursor-pointer focus:outline-none focus:ring-4 focus:ring-white/80"
+          aria-label="Crystal Cave Portal"
+        >
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span
+                id="rule-badge-cave"
+                class="inline-block text-[11px] sm:text-xs font-extrabold uppercase tracking-wider bg-indigo-950/75 text-purple-100 px-2.5 py-0.5 rounded-full shadow-sm mb-1"
+              >
+                Times Table
+              </span>
+              <h2 class="font-display text-lg sm:text-xl font-bold text-white drop-shadow">
+                Crystal Cave
+              </h2>
+            </div>
+            <span class="text-2xl sm:text-3xl drop-shadow" aria-hidden="true">💎🔮</span>
+          </div>
+
+          <!-- Oversized Visual Rule Symbol -->
+          <div
+            id="rule-symbol-cave"
+            class="font-display text-4xl sm:text-5xl font-bold text-white drop-shadow my-1.5 tracking-tight leading-tight"
+          >
+            × 4
+          </div>
+
+          <!-- On-Demand Card Hint -->
+          <div
+            id="portal-hint-cave"
+            class="hidden text-xs font-extrabold bg-black/40 text-amber-100 border border-amber-200/60 rounded-xl px-2.5 py-1.5 mb-1.5"
+          ></div>
+
+          <div class="flex items-center justify-between text-xs font-extrabold text-white/95 bg-black/25 rounded-2xl px-3 py-1.5">
+            <span id="rule-desc-cave">Multiples of 4</span>
+            <span class="bg-white/25 px-2 py-0.5 rounded-xl" id="count-cave">0 sent</span>
+          </div>
+        </button>
+
+        <!-- 3. Cloud Kingdom (White / Pink Ombre) -->
+        <button
+          id="portal-cloud"
+          type="button"
+          data-portal="cloud"
+          class="portal-card portal-cloud rounded-3xl p-3.5 sm:p-4 text-left flex flex-col justify-between min-h-[155px] sm:min-h-[175px] cursor-pointer focus:outline-none focus:ring-4 focus:ring-pink-400"
+          aria-label="Cloud Kingdom Portal"
+        >
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span
+                id="rule-badge-cloud"
+                class="inline-block text-[11px] sm:text-xs font-extrabold uppercase tracking-wider bg-pink-600 text-white px-2.5 py-0.5 rounded-full shadow-sm mb-1"
+              >
+                Times Table
+              </span>
+              <h2 class="font-display text-lg sm:text-xl font-bold text-fuchsia-950">
+                Cloud Kingdom
+              </h2>
+            </div>
+            <span class="text-2xl sm:text-3xl drop-shadow" aria-hidden="true">☁️👑</span>
+          </div>
+
+          <!-- Oversized Visual Rule Symbol -->
+          <div
+            id="rule-symbol-cloud"
+            class="font-display text-4xl sm:text-5xl font-bold text-fuchsia-950 my-1.5 tracking-tight leading-tight"
+          >
+            × 5
+          </div>
+
+          <!-- On-Demand Card Hint -->
+          <div
+            id="portal-hint-cloud"
+            class="hidden text-xs font-extrabold bg-fuchsia-950/90 text-amber-100 border border-pink-300 rounded-xl px-2.5 py-1.5 mb-1.5"
+          ></div>
+
+          <div class="flex items-center justify-between text-xs font-extrabold text-fuchsia-950 bg-pink-500/15 rounded-2xl px-3 py-1.5">
+            <span id="rule-desc-cloud">Multiples of 5</span>
+            <span class="bg-white/85 px-2 py-0.5 rounded-xl text-pink-700" id="count-cloud">0 sent</span>
+          </div>
+        </button>
+      </section>
+
+      <!-- Middle Play Arena: Feedback Banner, Floating Pet & Side Starlight Gem Jar -->
+      <main class="flex-1 flex flex-col items-center justify-center py-1 sm:py-2 gap-3">
+        <!-- Feedback Message & Formulation Celebration Banner -->
+        <div
+          id="feedback-banner"
+          role="status"
+          aria-live="polite"
+          class="w-full max-w-4xl text-center bg-white/20 backdrop-blur-md border-2 border-white/40 rounded-3xl px-4 sm:px-6 py-2.5 sm:py-3 shadow-xl transition-all duration-300"
+        >
+          <p id="feedback-text" class="font-display text-lg sm:text-2xl font-bold text-white drop-shadow">
+            Welcome to Realm Sorter! Check the collar number and match a portal rule!
+          </p>
+
+          <!-- Mathematical Formulation Pill (Shown on every correct match) -->
+          <div
+            id="formula-callout"
+            class="hidden mt-2 inline-flex items-center gap-2 bg-amber-300 text-purple-950 font-display font-bold text-base sm:text-xl px-5 py-1.5 rounded-full shadow-lg border-2 border-white"
+          >
+            <span>🧮</span>
+            <span id="formula-callout-text">3 × 5 = 15!</span>
+          </div>
+
+          <p id="sub-prompt-text" class="text-xs sm:text-sm font-bold text-pink-100 mt-1">
+            Drag the pet to a matching portal, or tap the pet first and then tap a portal!
+          </p>
+        </div>
+
+        <!-- Arena Row: Floating Pet Stage + Side Starlight Gem Jar -->
+        <div class="w-full max-w-4xl flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-5">
+          <!-- Floating Pet Stage -->
+          <div
+            id="pet-stage"
+            class="relative flex-1 w-full min-h-[210px] sm:min-h-[250px] flex flex-col items-center justify-center rounded-[2.25rem] bg-white/10 backdrop-blur-sm border-2 border-dashed border-white/35 p-4"
+          >
+            <!-- Draggable / Clickable Pet Card -->
+            <div
+              id="active-pet"
+              draggable="true"
+              tabindex="0"
+              role="button"
+              aria-label="Floating pet"
+              class="pet-floating pet-entering relative flex flex-col items-center justify-center bg-gradient-to-b from-white/95 to-pink-50/95 text-slate-900 rounded-[2rem] px-7 py-5 sm:px-10 sm:py-6 shadow-2xl border-4 border-pink-300 cursor-grab active:cursor-grabbing transition-transform duration-200 focus:outline-none focus:ring-4 focus:ring-amber-300"
+            >
+              <!-- Selected Indicator Badge -->
+              <div
+                id="selected-badge"
+                class="hidden -mt-9 mb-2 bg-amber-300 text-purple-950 font-display font-bold text-xs sm:text-sm px-3.5 py-1 rounded-full shadow-md border-2 border-white animate-bounce"
+              >
+                ✨ Picked Up! Tap a Portal Above ✨
+              </div>
+
+              <!-- Pet Emoji -->
+              <div id="pet-emoji" class="text-6xl sm:text-7xl leading-none select-none drop-shadow-sm">
+                🐰
+              </div>
+
+              <!-- Pet Name & Number Collar -->
+              <div class="mt-3 flex flex-col items-center gap-1.5">
+                <span id="pet-name" class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-purple-700">
+                  Pip the Bunny
+                </span>
+
+                <!-- Number Collar Pill -->
+                <div class="flex items-center gap-2 bg-gradient-to-r from-purple-600 via-fuchsia-600 to-pink-500 text-white px-4 py-1.5 rounded-full shadow-md border-2 border-white">
+                  <span class="text-xs font-extrabold uppercase tracking-wide text-pink-100">Collar</span>
+                  <span id="pet-number" class="font-display text-2xl sm:text-3xl font-bold leading-none">12</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Side Interactive Starlight Gem Jar -->
+          <aside
+            aria-label="Starlight Gem Jar"
+            class="w-full sm:w-48 shrink-0 bg-white/15 backdrop-blur-md border border-white/30 rounded-[2rem] p-3 flex sm:flex-col items-center justify-between sm:justify-center gap-2.5 shadow-xl"
+          >
+            <div class="text-center">
+              <p class="font-display text-sm sm:text-base font-bold text-amber-200 tracking-wide">
+                Starlight Jar
+              </p>
+              <p id="jar-capacity-label" class="text-[11px] font-bold text-pink-100">
+                2 gems inside
+              </p>
+            </div>
+
+            <button
+              id="gem-jar-btn"
+              type="button"
+              class="tactile-btn relative w-24 h-28 sm:w-28 sm:h-36 rounded-b-[1.75rem] rounded-t-xl gem-jar-glass overflow-hidden flex flex-col justify-end items-center p-2 cursor-pointer focus:outline-none focus:ring-4 focus:ring-amber-300"
+              title="Tap your Starlight Gem Jar to sparkle!"
+            >
+              <!-- Jar Cork / Rim Cap -->
+              <span class="absolute top-0 inset-x-1 h-2.5 bg-gradient-to-r from-amber-200 via-pink-200 to-purple-200 rounded-full opacity-95"></span>
+
+              <!-- Shimmering Gem Starlight Fill -->
+              <div
+                id="gem-jar-liquid"
+                class="gem-jar-liquid absolute bottom-0 inset-x-0 pointer-events-none"
+                style="height: 27%;"
+              ></div>
+
+              <!-- Collected Faceted Gems Inside Jar -->
+              <div
+                id="gem-jar-contents"
+                class="relative z-10 w-full flex flex-wrap-reverse justify-center content-start gap-1 max-h-24 sm:max-h-28 overflow-hidden"
+              ></div>
+            </button>
+
+            <!-- Hatch Mystery Pet from Jar Button -->
+            <button
+              id="hatch-jar-btn"
+              type="button"
+              class="tactile-btn w-full bg-gradient-to-r from-amber-300 to-pink-300 text-purple-950 font-display font-bold text-xs py-1.5 px-2.5 rounded-xl shadow border border-white/80 cursor-pointer"
+              title="Spend 5 Gems from your jar to hatch a rare Mystery Sanctuary Pet!"
+            >
+              🥚 Hatch Pet (5 💎)
+            </button>
+          </aside>
+        </div>
+      </main>
+
+      <!-- Bottom Sanctuary Strip & Live Mini Quest Progress -->
+      <footer class="bg-white/15 backdrop-blur-md border border-white/30 rounded-3xl px-4 py-2.5 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-pink-100 flex-wrap">
+            <span>🐾 Sanctuary Family (<span id="sanctuary-pet-count" class="text-white">0</span>):</span>
+            <div id="recent-sorted-list" class="flex flex-wrap items-center gap-1.5">
+              <span class="text-white/75 italic font-semibold">Sort pets to welcome them into the Whispering Sanctuary!</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="mini-quest-pill" class="hidden md:inline-flex items-center gap-1 text-xs font-extrabold bg-purple-950/45 border border-white/25 text-amber-200 px-3 py-1 rounded-xl">
+              📜 Quest: Sort 3 Square Numbers (0/3)
+            </span>
+            <button
+              id="footer-open-sanctuary-btn"
+              type="button"
+              class="tactile-btn text-xs font-extrabold bg-amber-300 text-purple-950 px-3 py-1.5 rounded-xl shadow cursor-pointer"
+            >
+              Visit Sanctuary →
+            </button>
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- VIEW 2: THE WHISPERING SANCTUARY & PET FAMILY QUESTS       -->
+    <!-- ========================================================== -->
+    <section
+      id="view-sanctuary"
+      aria-label="The Whispering Sanctuary and Pet Family Quests"
+      class="hidden flex-1 flex flex-col gap-4 py-1"
+    >
+      <!-- Sanctuary Banner & Treat Feeding Bar -->
+      <div class="bg-white/15 backdrop-blur-md border border-white/30 rounded-3xl p-4 sm:p-5 shadow-xl flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="font-display text-2xl sm:text-3xl font-bold text-white drop-shadow">
+            🏡 The Whispering Sanctuary
+          </h2>
+          <p class="text-xs sm:text-sm text-pink-100 font-semibold mt-0.5">
+            Your sorted pets live together as one big mystical family! Feed Starlight Berries and complete Side Quests for bonus Gems.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="bg-purple-950/35 border border-white/25 rounded-2xl px-3.5 py-2 text-xs sm:text-sm font-bold">
+            🍓 Berries Given: <span id="treats-given-count" class="text-amber-200 font-extrabold">0</span>
+          </div>
+          <div class="bg-purple-950/35 border border-white/25 rounded-2xl px-3.5 py-2 text-xs sm:text-sm font-bold">
+            💞 Family Bonds: <span id="active-bonds-count" class="text-pink-200 font-extrabold">0</span>
+          </div>
+          <button
+            id="back-to-sort-btn"
+            type="button"
+            class="tactile-btn bg-white text-purple-950 font-display font-bold text-xs sm:text-sm px-4 py-2 rounded-2xl shadow cursor-pointer"
+          >
+            ← Back to Portals
+          </button>
+        </div>
+      </div>
+
+      <!-- Family Bonds & Side Quests Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Left Column: Family Bonds (5 cols) -->
+        <div class="lg:col-span-5 bg-white/15 backdrop-blur-md border border-white/30 rounded-3xl p-4 shadow-lg flex flex-col gap-3">
+          <h3 class="font-display text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+            <span>💞</span>
+            <span>Pet Family Bonds</span>
+          </h3>
+          <p class="text-xs text-pink-100 font-semibold">
+            Special families form when pets share number traits in your Sanctuary!
+          </p>
+          <div id="family-bonds-list" class="flex flex-col gap-2.5"></div>
+        </div>
+
+        <!-- Right Column: Side Quests (7 cols) -->
+        <div class="lg:col-span-7 bg-white/15 backdrop-blur-md border border-white/30 rounded-3xl p-4 shadow-lg flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="font-display text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+              <span>📜</span>
+              <span>Sanctuary Side Quests</span>
+            </h3>
+            <span class="text-xs font-extrabold bg-amber-300/25 border border-amber-200/60 text-amber-100 px-3 py-1 rounded-full">
+              Quests reward +3 💎 Gems!
+            </span>
+          </div>
+          <div id="side-quests-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+      </div>
+
+      <!-- Sanctuary Family Roster -->
+      <div class="bg-white/15 backdrop-blur-md border border-white/30 rounded-3xl p-4 sm:p-5 shadow-lg flex-1">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3 class="font-display text-lg sm:text-xl font-bold text-white">
+            ✨ Your Sanctuary Family (<span id="roster-count">0</span> Pets)
+          </h3>
+          <span class="text-xs text-pink-100 font-bold">
+            Each pet costs 1 💎 Gem for a Starlight Berry treat!
+          </span>
+        </div>
+        <div id="sanctuary-roster" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+          <p class="col-span-full text-center text-pink-100/80 italic py-6 font-semibold">
+            No sanctuary pets yet! Head to Sort Portals and send pets through matching portals.
+          </p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'realm_sorter_sanctuary_v3';
+
+      // ==========================================
+      // 1. Mathematical Ruleset & Number Helpers
+      // ==========================================
+      const SQUARE_NUMBERS = new Set([1, 4, 9, 16, 25, 36, 49, 64, 81, 100]);
+      const SQUARE_ROOTS = {
+        1: 1, 4: 2, 9: 3, 16: 4, 25: 5,
+        36: 6, 49: 7, 64: 8, 81: 9, 100: 10
+      };
+
+      function isEven(n) {
+        return n % 2 === 0;
+      }
+
+      function isOdd(n) {
+        return Math.abs(n % 2) === 1;
+      }
+
+      function isMultipleOf(n, k) {
+        return n > 0 && n % k === 0;
+      }
+
+      function isSquareNumber(n) {
+        return SQUARE_NUMBERS.has(n);
+      }
+
+      function formatSquareNotationHtml() {
+        const items = [];
+        for (let i = 1; i <= 10; i++) {
+          items.push(`${i}<sup class="text-sm sm:text-base ml-0.5">2</sup>`);
+        }
+        return `<span class="block text-lg sm:text-xl leading-snug tracking-normal">${items.join(' &nbsp;')}</span>`;
+      }
+
+      function buildSuccessFormula(ruleId, n) {
+        switch (ruleId) {
+          case 'even': {
+            const half = n / 2;
+            return `${n} = 2 × ${half} (Even pair!)`;
+          }
+          case 'odd': {
+            const pairs = Math.floor(n / 2);
+            return `${n} = 2 × ${pairs} + 1 (1 left over!)`;
+          }
+          case 'mult3': {
+            const factor = n / 3;
+            return `3 × ${factor} = ${n}!`;
+          }
+          case 'mult4': {
+            const factor = n / 4;
+            return `4 × ${factor} = ${n}!`;
+          }
+          case 'mult5': {
+            const factor = n / 5;
+            return `5 × ${factor} = ${n}!`;
+          }
+          case 'mult7': {
+            const factor = n / 7;
+            return `7 × ${factor} = ${n}!`;
+          }
+          case 'square': {
+            const root = SQUARE_ROOTS[n];
+            return `${root}² = ${root} × ${root} = ${n}!`;
+          }
+          default:
+            return `${n} matches the portal rule!`;
+        }
+      }
+
+      // Visual rule symbols on cards: bold '× 3', '× 4', '× 5', '× 7', and symbolic '1² ... 10²'
+      const RULE_CATALOG = {
+        even: {
+          id: 'even',
+          tier: 1,
+          badge: 'Even Numbers',
+          symbolHtml: 'EVEN',
+          shortName: 'Even Numbers',
+          desc: 'Equal pairs, 0 left over',
+          test: (n) => isEven(n),
+          sampleNumbers: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24],
+          clue: () => 'Can you share it equally into 2 groups with none left over?'
+        },
+        odd: {
+          id: 'odd',
+          tier: 1,
+          badge: 'Odd Numbers',
+          symbolHtml: 'ODD',
+          shortName: 'Odd Numbers',
+          desc: '1 left over when paired',
+          test: (n) => isOdd(n),
+          sampleNumbers: [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23],
+          clue: () => 'Make pairs of 2 — is there 1 buddy left standing alone?'
+        },
+        mult3: {
+          id: 'mult3',
+          tier: 1,
+          badge: 'Times Table',
+          symbolHtml: '× 3',
+          shortName: 'Multiples of 3',
+          desc: 'Multiples of 3',
+          test: (n) => isMultipleOf(n, 3),
+          sampleNumbers: [3, 6, 9, 12, 15, 18, 21, 24, 27, 30],
+          clue: () => 'Skip-count by 3s (3 × 1, 3 × 2, 3 × 3...) or check if digits add to 3, 6, or 9!'
+        },
+        mult4: {
+          id: 'mult4',
+          tier: 1,
+          badge: 'Times Table',
+          symbolHtml: '× 4',
+          shortName: 'Multiples of 4',
+          desc: 'Multiples of 4',
+          test: (n) => isMultipleOf(n, 4),
+          sampleNumbers: [4, 8, 12, 16, 20, 24, 28, 32, 36, 40],
+          clue: () => 'Count in 4s (4 × 1, 4 × 2, 4 × 3...) — double and double again!'
+        },
+        mult5: {
+          id: 'mult5',
+          tier: 1,
+          badge: 'Times Table',
+          symbolHtml: '× 5',
+          shortName: 'Multiples of 5',
+          desc: 'Multiples of 5',
+          test: (n) => isMultipleOf(n, 5),
+          sampleNumbers: [5, 10, 15, 20, 25, 30, 35, 40, 45, 50],
+          clue: () => 'Count in 5s (5 × 1, 5 × 2, 5 × 3...) — ends in 5 or 0!'
+        },
+        mult7: {
+          id: 'mult7',
+          tier: 2,
+          badge: 'Times Table',
+          symbolHtml: '× 7',
+          shortName: 'Multiples of 7',
+          desc: 'Multiples of 7',
+          test: (n) => isMultipleOf(n, 7),
+          sampleNumbers: [7, 14, 21, 28, 35, 42, 49, 56, 63, 70],
+          clue: () => 'Count in 7s: 7 × 1, 7 × 2, 7 × 3, 7 × 4, 7 × 5...'
+        },
+        square: {
+          id: 'square',
+          tier: 2,
+          badge: 'Square Numbers',
+          symbolHtml: formatSquareNotationHtml(),
+          shortName: 'Square Numbers',
+          desc: 'Number multiplied by itself',
+          test: (n) => isSquareNumber(n),
+          sampleNumbers: [1, 4, 9, 16, 25, 36, 49, 64, 81, 100],
+          clue: () => 'A number times itself! Like 3 × 3, 4 × 4, or 5 × 5.'
+        }
+      };
+
+      const PORTAL_KEYS = ['forest', 'cave', 'cloud'];
+
+      const PET_SPECIES = [
+        { emoji: '🐰', name: 'Bunny' },
+        { emoji: '🦊', name: 'Fox' },
+        { emoji: '🦉', name: 'Owl' },
+        { emoji: '🐸', name: 'Frog' },
+        { emoji: '🦄', name: 'Unicorn' },
+        { emoji: '🐉', name: 'Dragon' },
+        { emoji: '🐱', name: 'Kitten' },
+        { emoji: '🐼', name: 'Panda' },
+        { emoji: '🦋', name: 'Butterfly' },
+        { emoji: '🐢', name: 'Turtle' },
+        { emoji: '🐧', name: 'Penguin' },
+        { emoji: '🦁', name: 'Lion' }
+      ];
+
+      const FIRST_NAMES = [
+        'Pip', 'Luma', 'Mochi', 'Bramble', 'Twinkle',
+        'Ziggy', 'Clover', 'Sunny', 'Dewdrop', 'Sprout',
+        'Nova', 'Hazel'
+      ];
+
+      const PRAISE_LINES = [
+        'Clever maths sorting! That matches the portal rule.',
+        'Spot-on! Another friend joins the Whispering Sanctuary.',
+        'Superb number sense! That portal welcomed your pet.',
+        'Brilliant! You spotted the exact rule match.'
+      ];
+
+      // ==========================================
+      // 2. Web Audio API Gentle Sound Synthesizer
+      // ==========================================
+      const SoundEngine = {
+        ctx: null,
+        enabled: true,
+
+        ensureContext() {
+          if (!this.enabled) return null;
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (AudioCtx) {
+                this.ctx = new AudioCtx();
+              }
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+              this.ctx.resume();
+            }
+            return this.ctx;
+          } catch (err) {
+            return null;
+          }
+        },
+
+        playTone(freq, duration = 0.22, type = 'sine', delay = 0, gainPeak = 0.12) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+
+          try {
+            const now = ctx.currentTime + delay;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+
+            osc.start(now);
+            osc.stop(now + duration + 0.03);
+          } catch (err) {
+            // Ignore audio scheduling issues gracefully
+          }
+        },
+
+        playSelect() {
+          this.playTone(523.25, 0.12, 'sine', 0, 0.09);
+          this.playTone(659.25, 0.14, 'sine', 0.06, 0.09);
+        },
+
+        playSuccess() {
+          this.playTone(523.25, 0.18, 'triangle', 0, 0.13);
+          this.playTone(659.25, 0.18, 'triangle', 0.08, 0.13);
+          this.playTone(783.99, 0.22, 'triangle', 0.16, 0.14);
+          this.playTone(1046.5, 0.34, 'sine', 0.24, 0.14);
+        },
+
+        playGentleHint() {
+          this.playTone(392.0, 0.18, 'sine', 0, 0.1);
+          this.playTone(349.23, 0.24, 'sine', 0.12, 0.1);
+        }
+      };
+
+      // ==========================================
+      // 3. Game State & Persistence
+      // ==========================================
+      function createDefaultState() {
+        return {
+          stars: 2,
+          streak: 0,
+          bestStreak: 0,
+          tierUnlocked: 1,
+          activeTier: 1,
+          counts: {
+            forest: 0,
+            cave: 0,
+            cloud: 0
+          },
+          roundRules: {
+            forest: 'mult3',
+            cave: 'mult4',
+            cloud: 'mult5'
+          },
+          sanctuaryPets: [],
+          treatsGiven: 0,
+          questStats: {
+            squaresSorted: 0,
+            sevensSorted: 0,
+            mult3Sorted: 0,
+            forestSorted: 0,
+            reachedTier2: false,
+            completedQuests: []
+          },
+          showClue: false,
+          activeView: 'sort',
+          currentPet: null,
+          isSelected: false,
+          isTransitioning: false
+        };
+      }
+
+      const state = createDefaultState();
+
+      function saveGameState() {
+        try {
+          const payload = {
+            stars: state.stars,
+            streak: state.streak,
+            bestStreak: state.bestStreak,
+            tierUnlocked: state.tierUnlocked,
+            activeTier: state.activeTier,
+            counts: state.counts,
+            roundRules: state.roundRules,
+            sanctuaryPets: state.sanctuaryPets,
+            treatsGiven: state.treatsGiven,
+            questStats: state.questStats,
+            showClue: state.showClue
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        } catch (err) {
+          // Ignore storage errors
+        }
+      }
+
+      function loadGameState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object') return;
+
+          if (typeof parsed.stars === 'number') state.stars = parsed.stars;
+          if (typeof parsed.streak === 'number') state.streak = parsed.streak;
+          if (typeof parsed.bestStreak === 'number') state.bestStreak = parsed.bestStreak;
+          if (parsed.tierUnlocked === 2) state.tierUnlocked = 2;
+          if (parsed.activeTier === 1 || parsed.activeTier === 2) {
+            state.activeTier = Math.min(parsed.activeTier, state.tierUnlocked);
+          }
+          if (parsed.counts && typeof parsed.counts === 'object') {
+            state.counts = {
+              forest: Number(parsed.counts.forest) || 0,
+              cave: Number(parsed.counts.cave) || 0,
+              cloud: Number(parsed.counts.cloud) || 0
+            };
+          }
+          if (parsed.roundRules && typeof parsed.roundRules === 'object') {
+            PORTAL_KEYS.forEach((k) => {
+              if (RULE_CATALOG[parsed.roundRules[k]]) {
+                state.roundRules[k] = parsed.roundRules[k];
+              }
+            });
+          }
+          if (Array.isArray(parsed.sanctuaryPets)) {
+            state.sanctuaryPets = parsed.sanctuaryPets;
+          }
+          if (typeof parsed.treatsGiven === 'number') {
+            state.treatsGiven = parsed.treatsGiven;
+          }
+          if (parsed.questStats && typeof parsed.questStats === 'object') {
+            state.questStats = {
+              squaresSorted: Number(parsed.questStats.squaresSorted) || 0,
+              sevensSorted: Number(parsed.questStats.sevensSorted) || 0,
+              mult3Sorted: Number(parsed.questStats.mult3Sorted) || 0,
+              forestSorted: Number(parsed.questStats.forestSorted) || 0,
+              reachedTier2: Boolean(parsed.questStats.reachedTier2) || state.tierUnlocked >= 2,
+              completedQuests: Array.isArray(parsed.questStats.completedQuests)
+                ? parsed.questStats.completedQuests
+                : []
+            };
+          }
+          if (typeof parsed.showClue === 'boolean') {
+            state.showClue = parsed.showClue;
+          }
+        } catch (err) {
+          // Fall back cleanly
+        }
+      }
+
+      // ==========================================
+      // 4. DOM References
+      // ==========================================
+      const dom = {
+        skyDecorations: document.getElementById('sky-decorations'),
+        tierBadge: document.getElementById('tier-badge'),
+        streakCount: document.getElementById('streak-count'),
+        tierProgressText: document.getElementById('tier-progress-text'),
+        starCount: document.getElementById('star-count'),
+        tierUnlockBtn: document.getElementById('tier-unlock-btn'),
+        tierUnlockLabel: document.getElementById('tier-unlock-label'),
+        helperToggleBtn: document.getElementById('helper-toggle-btn'),
+        helperToggleLabel: document.getElementById('helper-toggle-label'),
+        soundToggleBtn: document.getElementById('sound-toggle-btn'),
+        soundIcon: document.getElementById('sound-icon'),
+        soundLabel: document.getElementById('sound-label'),
+        resetBtn: document.getElementById('reset-btn'),
+        tabSortBtn: document.getElementById('tab-sort-btn'),
+        tabSanctuaryBtn: document.getElementById('tab-sanctuary-btn'),
+        sanctuaryBadge: document.getElementById('sanctuary-badge'),
+        viewSort: document.getElementById('view-sort'),
+        viewSanctuary: document.getElementById('view-sanctuary'),
+        newRoundRulesBtn: document.getElementById('new-round-rules-btn'),
+        ruleBadges: {
+          forest: document.getElementById('rule-badge-forest'),
+          cave: document.getElementById('rule-badge-cave'),
+          cloud: document.getElementById('rule-badge-cloud')
+        },
+        ruleSymbols: {
+          forest: document.getElementById('rule-symbol-forest'),
+          cave: document.getElementById('rule-symbol-cave'),
+          cloud: document.getElementById('rule-symbol-cloud')
+        },
+        portalHints: {
+          forest: document.getElementById('portal-hint-forest'),
+          cave: document.getElementById('portal-hint-cave'),
+          cloud: document.getElementById('portal-hint-cloud')
+        },
+        ruleDescs: {
+          forest: document.getElementById('rule-desc-forest'),
+          cave: document.getElementById('rule-desc-cave'),
+          cloud: document.getElementById('rule-desc-cloud')
+        },
+        portalCounts: {
+          forest: document.getElementById('count-forest'),
+          cave: document.getElementById('count-cave'),
+          cloud: document.getElementById('count-cloud')
+        },
+        portals: {
+          forest: document.getElementById('portal-forest'),
+          cave: document.getElementById('portal-cave'),
+          cloud: document.getElementById('portal-cloud')
+        },
+        feedbackBanner: document.getElementById('feedback-banner'),
+        feedbackText: document.getElementById('feedback-text'),
+        formulaCallout: document.getElementById('formula-callout'),
+        formulaCalloutText: document.getElementById('formula-callout-text'),
+        subPromptText: document.getElementById('sub-prompt-text'),
+        petStage: document.getElementById('pet-stage'),
+        activePet: document.getElementById('active-pet'),
+        selectedBadge: document.getElementById('selected-badge'),
+        petEmoji: document.getElementById('pet-emoji'),
+        petName: document.getElementById('pet-name'),
+        petNumber: document.getElementById('pet-number'),
+        gemJarBtn: document.getElementById('gem-jar-btn'),
+        gemJarLiquid: document.getElementById('gem-jar-liquid'),
+        gemJarContents: document.getElementById('gem-jar-contents'),
+        jarCapacityLabel: document.getElementById('jar-capacity-label'),
+        hatchJarBtn: document.getElementById('hatch-jar-btn'),
+        sanctuaryPetCount: document.getElementById('sanctuary-pet-count'),
+        recentSortedList: document.getElementById('recent-sorted-list'),
+        miniQuestPill: document.getElementById('mini-quest-pill'),
+        footerOpenSanctuaryBtn: document.getElementById('footer-open-sanctuary-btn'),
+        backToSortBtn: document.getElementById('back-to-sort-btn'),
+        treatsGivenCount: document.getElementById('treats-given-count'),
+        activeBondsCount: document.getElementById('active-bonds-count'),
+        familyBondsList: document.getElementById('family-bonds-list'),
+        sideQuestsList: document.getElementById('side-quests-list'),
+        rosterCount: document.getElementById('roster-count'),
+        sanctuaryRoster: document.getElementById('sanctuary-roster')
+      };
+
+      // ==========================================
+      // 5. Ambient Stars & Sparkles Generator
+      // ==========================================
+      function populateSkyDecorations() {
+        if (!dom.skyDecorations) return;
+        dom.skyDecorations.innerHTML = '';
+
+        for (let i = 0; i < 28; i++) {
+          const star = document.createElement('div');
+          star.className = 'star-dot';
+          const size = 3 + (i % 4) * 1.5;
+          star.style.width = `${size}px`;
+          star.style.height = `${size}px`;
+          star.style.top = `${(i * 17 + 7) % 94}%`;
+          star.style.left = `${(i * 29 + 5) % 96}%`;
+          star.style.setProperty('--dur', `${2.6 + (i % 5) * 0.7}s`);
+          star.style.setProperty('--delay', `${(i % 6) * 0.45}s`);
+          dom.skyDecorations.appendChild(star);
+        }
+
+        const sparkleSymbols = ['✨', '✦', '💫', '🌸'];
+        for (let j = 0; j < 10; j++) {
+          const mote = document.createElement('div');
+          mote.className = 'sparkle-mote text-sm sm:text-base';
+          mote.textContent = sparkleSymbols[j % sparkleSymbols.length];
+          mote.style.top = `${25 + ((j * 19) % 65)}%`;
+          mote.style.left = `${8 + ((j * 23) % 85)}%`;
+          mote.style.setProperty('--dur', `${5.5 + (j % 4) * 1.2}s`);
+          mote.style.setProperty('--delay', `${j * 0.7}s`);
+          dom.skyDecorations.appendChild(mote);
+        }
+      }
+
+      // ==========================================
+      // 6. Round Rule Selection & Pet Spawning
+      // ==========================================
+      function getAvailableRuleIdsForActiveTier() {
+        return Object.keys(RULE_CATALOG).filter((id) => RULE_CATALOG[id].tier <= state.activeTier);
+      }
+
+      function pickThreeDistinctRules() {
+        const pool = getAvailableRuleIdsForActiveTier().slice();
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+
+        // In Tier 2, ensure at least one Tier 2 rule (× 7 or Square Numbers) is featured
+        if (state.activeTier === 2) {
+          const hasTier2 = pool.slice(0, 3).some((id) => RULE_CATALOG[id].tier === 2);
+          if (!hasTier2) {
+            const tier2Pool = ['mult7', 'square'];
+            pool[2] = tier2Pool[Math.floor(Math.random() * tier2Pool.length)];
+          }
+        }
+
+        state.roundRules = {
+          forest: pool[0],
+          cave: pool[1],
+          cloud: pool[2]
+        };
+      }
+
+      function renderPortalHints() {
+        PORTAL_KEYS.forEach((portalKey) => {
+          const hintEl = dom.portalHints[portalKey];
+          if (!hintEl) return;
+          if (!state.showClue) {
+            hintEl.classList.add('hidden');
+            hintEl.textContent = '';
+            return;
+          }
+          const ruleId = state.roundRules[portalKey];
+          const rule = RULE_CATALOG[ruleId] || RULE_CATALOG.even;
+          hintEl.textContent = `💡 ${rule.clue()}`;
+          hintEl.classList.remove('hidden');
+        });
+      }
+
+      function renderPortalRules() {
+        PORTAL_KEYS.forEach((portalKey) => {
+          const ruleId = state.roundRules[portalKey];
+          const rule = RULE_CATALOG[ruleId] || RULE_CATALOG.even;
+          dom.ruleBadges[portalKey].textContent = rule.badge;
+          dom.ruleSymbols[portalKey].innerHTML = rule.symbolHtml;
+          dom.ruleDescs[portalKey].textContent = rule.desc;
+          dom.portals[portalKey].setAttribute(
+            'aria-label',
+            `${portalKey} portal. ${rule.shortName}: ${rule.desc}`
+          );
+          dom.portalCounts[portalKey].textContent = `${state.counts[portalKey]} sent`;
+        });
+        renderPortalHints();
+      }
+
+      function getMatchingPortalsForNumber(num) {
+        return PORTAL_KEYS.filter((portalKey) => {
+          const rule = RULE_CATALOG[state.roundRules[portalKey]];
+          return rule && rule.test(num);
+        });
+      }
+
+      function generatePetMatchingActiveRules(previousNumber = null) {
+        const species = PET_SPECIES[Math.floor(Math.random() * PET_SPECIES.length)];
+        const rawName = FIRST_NAMES[Math.floor(Math.random() * FIRST_NAMES.length)];
+        const displayName = `${rawName} the ${species.name}`;
+
+        const candidates = new Set();
+        PORTAL_KEYS.forEach((key) => {
+          const rule = RULE_CATALOG[state.roundRules[key]];
+          if (rule && Array.isArray(rule.sampleNumbers)) {
+            rule.sampleNumbers.forEach((n) => candidates.add(n));
+          }
+        });
+
+        let pool = Array.from(candidates);
+        if (previousNumber !== null && pool.length > 1) {
+          const filtered = pool.filter((n) => n !== previousNumber);
+          if (filtered.length > 0) pool = filtered;
+        }
+
+        const chosenNumber = pool[Math.floor(Math.random() * pool.length)];
+        const matchingPortals = getMatchingPortalsForNumber(chosenNumber);
+
+        return {
+          emoji: species.emoji,
+          speciesName: species.name,
+          displayName,
+          number: chosenNumber,
+          matchingPortals
+        };
+      }
+
+      function setPetSelection(selected) {
+        state.isSelected = selected;
+        if (selected) {
+          dom.selectedBadge.classList.remove('hidden');
+          dom.activePet.classList.add('ring-4', 'ring-amber-300', 'scale-105');
+          Object.values(dom.portals).forEach((p) => p.classList.add('portal-highlight'));
+          dom.subPromptText.textContent = `${state.currentPet.displayName} (#${state.currentPet.number}) is picked up! Tap a matching portal above!`;
+          SoundEngine.playSelect();
+        } else {
+          dom.selectedBadge.classList.add('hidden');
+          dom.activePet.classList.remove('ring-4', 'ring-amber-300', 'scale-105');
+          Object.values(dom.portals).forEach((p) => p.classList.remove('portal-highlight'));
+          dom.subPromptText.textContent = 'Drag the pet to a matching portal, or tap the pet first and then tap a portal!';
+        }
+      }
+
+      function spawnPet(previousNumber = null) {
+        state.currentPet = generatePetMatchingActiveRules(previousNumber);
+        state.isTransitioning = false;
+
+        dom.petEmoji.textContent = state.currentPet.emoji;
+        dom.petName.textContent = state.currentPet.displayName;
+        dom.petNumber.textContent = String(state.currentPet.number);
+        dom.activePet.setAttribute(
+          'aria-label',
+          `${state.currentPet.displayName} with collar number ${state.currentPet.number}. Tap to pick up or drag to a portal.`
+        );
+
+        dom.activePet.classList.remove('pet-entering', 'pet-wobble');
+        void dom.activePet.offsetWidth;
+        dom.activePet.classList.add('pet-entering');
+
+        renderPortalHints();
+        setPetSelection(false);
+      }
+
+      // ==========================================
+      // 7. Family Bonds & Side Quests Engine
+      // ==========================================
+      function computeFamilyBonds(pets) {
+        const bonds = [];
+
+        // 1. Times-Table Trio: 3 or more pets that are multiples of 3
+        const mult3Pets = pets.filter((p) => isMultipleOf(p.number, 3));
+        bonds.push({
+          id: 'times-trio',
+          title: 'Times-Table Trio (× 3)',
+          icon: '✨',
+          active: mult3Pets.length >= 3,
+          detail: mult3Pets.length >= 3
+            ? `${mult3Pets.length} pets in the × 3 family harmonize (${mult3Pets.map((p) => `#${p.number}`).join(', ')})!`
+            : `Collect 3 pets with multiples of 3 — currently ${mult3Pets.length}/3.`
+        });
+
+        // 2. Square Royal Guard: 2 or more pets wearing square numbers (1²–10²)
+        const squarePets = pets.filter((p) => isSquareNumber(p.number));
+        bonds.push({
+          id: 'square-guard',
+          title: 'Square Royal Guard',
+          icon: '👑',
+          active: squarePets.length >= 2,
+          detail: squarePets.length >= 2
+            ? `${squarePets.length} square-numbered pets guard the Sanctuary (${squarePets.map((p) => `${SQUARE_ROOTS[p.number]}²=${p.number}`).join(', ')})!`
+            : `Collect 2 pets with square numbers (1² to 10²) — currently ${squarePets.length}/2.`
+        });
+
+        // 3. Odd & Even Harmony: At least one odd pet and one even pet in the family
+        const hasOdd = pets.some((p) => isOdd(p.number));
+        const hasEven = pets.some((p) => isEven(p.number));
+        bonds.push({
+          id: 'odd-even-harmony',
+          title: 'Odd & Even Harmony',
+          icon: '🌗',
+          active: hasOdd && hasEven,
+          detail: hasOdd && hasEven
+            ? 'Odd and even friends share the Sanctuary in harmony!'
+            : 'Welcome both an odd-numbered pet and an even-numbered pet into the Sanctuary.'
+        });
+
+        return bonds;
+      }
+
+      function getSideQuestsDefinition() {
+        return [
+          {
+            id: 'quest-square-grove',
+            title: 'Gather 3 Square-Number Guardians',
+            reward: 3,
+            progress: Math.min(state.questStats.squaresSorted, 3),
+            target: 3,
+            description: 'Sort 3 square numbers (1² to 10²) into matching portals.'
+          },
+          {
+            id: 'quest-forest-friends',
+            title: 'Collect 4 Forest Friends',
+            reward: 3,
+            progress: Math.min(state.counts.forest, 4),
+            target: 4,
+            description: 'Send 4 pets safely through the Enchanted Forest portal.'
+          },
+          {
+            id: 'quest-trio-threes',
+            title: 'Build a Trio of × 3 Pets',
+            reward: 3,
+            progress: Math.min(state.questStats.mult3Sorted, 3),
+            target: 3,
+            description: 'Sort 3 pets whose collar numbers are multiples of 3.'
+          },
+          {
+            id: 'quest-lucky-sevens',
+            title: 'Lucky Sevens Caravan (× 7)',
+            reward: 3,
+            progress: Math.min(state.questStats.sevensSorted, 3),
+            target: 3,
+            description: 'Sort 3 multiples of 7 in Tier 2.'
+          }
+        ];
+      }
+
+      function checkAndAwardQuests() {
+        const quests = getSideQuestsDefinition();
+        const newlyCompleted = [];
+
+        quests.forEach((q) => {
+          const alreadyDone = state.questStats.completedQuests.includes(q.id);
+          if (!alreadyDone && q.progress >= q.target) {
+            state.questStats.completedQuests.push(q.id);
+            state.stars += q.reward;
+            newlyCompleted.push(q);
+          }
+        });
+
+        return newlyCompleted;
+      }
+
+      function renderSanctuaryView() {
+        dom.treatsGivenCount.textContent = String(state.treatsGiven);
+        dom.rosterCount.textContent = String(state.sanctuaryPets.length);
+        dom.sanctuaryPetCount.textContent = String(state.sanctuaryPets.length);
+
+        const bonds = computeFamilyBonds(state.sanctuaryPets);
+        const activeBonds = bonds.filter((b) => b.active);
+        dom.activeBondsCount.textContent = String(activeBonds.length);
+
+        // Render Family Bonds
+        dom.familyBondsList.innerHTML = '';
+        bonds.forEach((bond) => {
+          const card = document.createElement('div');
+          card.className = `rounded-2xl p-3 border ${
+            bond.active
+              ? 'bg-emerald-500/25 border-emerald-200/70'
+              : 'bg-purple-950/30 border-white/20'
+          }`;
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-display font-bold text-sm sm:text-base text-white">
+                ${bond.icon} ${bond.title}
+              </span>
+              <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full ${
+                bond.active ? 'bg-emerald-300 text-emerald-950' : 'bg-white/15 text-pink-100'
+              }">
+                ${bond.active ? '✨ Bonded!' : 'In Progress'}
+              </span>
+            </div>
+            <p class="text-xs text-pink-100 font-semibold mt-1">${bond.detail}</p>
+          `;
+          dom.familyBondsList.appendChild(card);
+        });
+
+        // Render Side Quests
+        const quests = getSideQuestsDefinition();
+        dom.sideQuestsList.innerHTML = '';
+        quests.forEach((q) => {
+          const done = state.questStats.completedQuests.includes(q.id);
+          const pct = Math.min(100, Math.round((q.progress / q.target) * 100));
+          const qCard = document.createElement('div');
+          qCard.className = `rounded-2xl p-3.5 border flex flex-col justify-between gap-2 ${
+            done
+              ? 'bg-amber-300/25 border-amber-200'
+              : 'bg-purple-950/30 border-white/20'
+          }`;
+          qCard.innerHTML = `
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <h4 class="font-display font-bold text-sm sm:text-base text-white">${q.title}</h4>
+                <span class="text-xs font-extrabold px-2 py-0.5 rounded-full shrink-0 ${
+                  done ? 'bg-amber-300 text-purple-950' : 'bg-white/15 text-amber-200'
+                }">
+                  ${done ? '✓ Complete' : `+${q.reward} 💎`}
+                </span>
+              </div>
+              <p class="text-xs text-pink-100 font-semibold mt-1">${q.description}</p>
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] font-extrabold text-white/90 mb-1">
+                <span>Progress</span>
+                <span>${q.progress} / ${q.target}</span>
+              </div>
+              <div class="w-full h-2.5 bg-black/30 rounded-full overflow-hidden">
+                <div class="h-full bg-gradient-to-r from-pink-400 to-amber-300 transition-all duration-300" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          `;
+          dom.sideQuestsList.appendChild(qCard);
+        });
+
+        // Render Sanctuary Pet Family Cards
+        dom.sanctuaryRoster.innerHTML = '';
+        if (state.sanctuaryPets.length === 0) {
+          dom.sanctuaryRoster.innerHTML = `
+            <p class="col-span-full text-center text-pink-100/80 italic py-6 font-semibold">
+              No sanctuary pets yet! Head to Sort Portals and send pets through matching portals.
+            </p>
+          `;
+          return;
+        }
+
+        state.sanctuaryPets.forEach((pet) => {
+          const card = document.createElement('div');
+          const sqNote = isSquareNumber(pet.number) ? ` (${SQUARE_ROOTS[pet.number]}²)` : '';
+          const rareTag = pet.isMysteryHatch
+            ? '<span class="text-[10px] font-extrabold uppercase bg-amber-300 text-purple-950 px-2 py-0.5 rounded-full mb-1">✨ Jar Hatch</span>'
+            : '';
+          card.className = 'bg-white/90 text-slate-900 rounded-2xl p-3 flex flex-col items-center text-center shadow-md border-2 border-pink-200';
+          card.innerHTML = `
+            ${rareTag}
+            <div class="text-4xl leading-none select-none">${pet.emoji}</div>
+            <div class="font-display font-bold text-sm text-purple-950 mt-1.5">${pet.displayName}</div>
+            <div class="text-xs font-extrabold bg-purple-100 text-purple-800 px-2.5 py-0.5 rounded-full mt-1">
+              #${pet.number}${sqNote}
+            </div>
+            <div class="text-[11px] font-bold text-pink-700 mt-1">
+              🍓 Berries: ${pet.berries || 0}
+            </div>
+            <button
+              type="button"
+              data-feed-id="${pet.id}"
+              class="tactile-btn mt-2 w-full bg-gradient-to-r from-pink-500 to-purple-600 text-white font-extrabold text-xs py-1.5 px-2.5 rounded-xl shadow cursor-pointer"
+            >
+              🍓 Feed Berry (1 💎)
+            </button>
+          `;
+
+          const feedBtn = card.querySelector('[data-feed-id]');
+          feedBtn.addEventListener('click', () => {
+            if (state.stars < 1) {
+              showFeedback(
+                'You need 1 💎 Gem to share a Starlight Berry! Sort more pets to earn gems.',
+                'gentle'
+              );
+              SoundEngine.playGentleHint();
+              return;
+            }
+
+            state.stars -= 1;
+            state.treatsGiven += 1;
+            pet.berries = (pet.berries || 0) + 1;
+
+            const completedNow = checkAndAwardQuests();
+            saveGameState();
+            updateHudAndBadges();
+            renderSanctuaryView();
+
+            SoundEngine.playSuccess();
+            burstStarsAtElement(feedBtn);
+
+            if (completedNow.length > 0) {
+              showFeedback(
+                `🎉 Side Quest Complete: "${completedNow[0].title}" (+${completedNow[0].reward} 💎 Gems)!`,
+                'success'
+              );
+            } else {
+              showFeedback(
+                `🍓 ${pet.displayName} loved the Starlight Berry! Family bond sparkles!`,
+                'success'
+              );
+            }
+          });
+
+          dom.sanctuaryRoster.appendChild(card);
+        });
+      }
+
+      function renderFooterRecentPets() {
+        dom.recentSortedList.innerHTML = '';
+        const recent = state.sanctuaryPets.slice(-6).reverse();
+        if (recent.length === 0) {
+          dom.recentSortedList.innerHTML =
+            '<span class="text-white/75 italic font-semibold">Sort pets to welcome them into the Whispering Sanctuary!</span>';
+          return;
+        }
+
+        recent.forEach((item) => {
+          const chip = document.createElement('span');
+          chip.className = 'inline-flex items-center gap-1 bg-white/20 border border-white/35 rounded-full px-2.5 py-0.5 text-xs font-extrabold text-white shadow-sm';
+          chip.textContent = `${item.emoji} #${item.number}`;
+          dom.recentSortedList.appendChild(chip);
+        });
+      }
+
+      function renderGemJar(animateNewestGem = false) {
+        const gemCount = Math.max(0, state.stars);
+        const visualGems = Math.min(gemCount, 14);
+        const fillPercent = Math.min(92, 15 + visualGems * 5.5);
+
+        dom.gemJarLiquid.style.height = `${fillPercent}%`;
+        dom.jarCapacityLabel.textContent = `${gemCount} ${gemCount === 1 ? 'gem' : 'gems'} inside`;
+
+        const gemIcons = ['💎', '💠', '🔷', '🟣'];
+        dom.gemJarContents.innerHTML = '';
+        for (let i = 0; i < visualGems; i++) {
+          const gemEl = document.createElement('span');
+          gemEl.className = `text-base sm:text-lg leading-none select-none drop-shadow ${
+            animateNewestGem && i === visualGems - 1 ? 'gem-drop-anim' : ''
+          }`;
+          gemEl.textContent = gemIcons[i % gemIcons.length];
+          dom.gemJarContents.appendChild(gemEl);
+        }
+
+        if (dom.hatchJarBtn) {
+          if (gemCount >= 5) {
+            dom.hatchJarBtn.classList.remove('opacity-65');
+            dom.hatchJarBtn.classList.add('ring-2', 'ring-white');
+          } else {
+            dom.hatchJarBtn.classList.add('opacity-65');
+            dom.hatchJarBtn.classList.remove('ring-2', 'ring-white');
+          }
+        }
+      }
+
+      function syncTierBanner() {
+        if (state.activeTier === 2) {
+          dom.tierBadge.textContent = 'Tier 2 • × 7 & Squares';
+          dom.tierProgressText.textContent = 'Includes Multiples of 7 (× 7) & Square Numbers (1²–10²)!';
+          dom.tierUnlockLabel.textContent = 'Switch to Tier 1';
+        } else {
+          dom.tierBadge.textContent = 'Tier 1 • Foundations';
+          dom.tierProgressText.textContent =
+            state.tierUnlocked >= 2
+              ? 'Tier 2 unlocked! Click "Switch to Tier 2" anytime.'
+              : '5 in a row unlocks Tier 2 (× 7 & Squares)!';
+          dom.tierUnlockLabel.textContent =
+            state.tierUnlocked >= 2 ? 'Switch to Tier 2' : 'Unlock Tier 2';
+        }
+      }
+
+      function updateHudAndBadges(animateNewestGem = false) {
+        dom.starCount.textContent = String(state.stars);
+        dom.streakCount.textContent = String(state.streak);
+        dom.sanctuaryPetCount.textContent = String(state.sanctuaryPets.length);
+        syncTierBanner();
+        renderGemJar(animateNewestGem);
+
+        const quests = getSideQuestsDefinition();
+        const activeQuest = quests.find((q) => !state.questStats.completedQuests.includes(q.id));
+        if (dom.miniQuestPill) {
+          if (activeQuest) {
+            dom.miniQuestPill.textContent = `📜 ${activeQuest.title} (${activeQuest.progress}/${activeQuest.target})`;
+          } else {
+            dom.miniQuestPill.textContent = '🏆 All Side Quests Complete!';
+          }
+        }
+
+        const readyCount = quests.filter(
+          (q) => !state.questStats.completedQuests.includes(q.id) && q.progress >= q.target
+        ).length;
+        const badgeNum = readyCount > 0 ? readyCount : state.sanctuaryPets.length;
+        if (badgeNum > 0) {
+          dom.sanctuaryBadge.classList.remove('hidden');
+          dom.sanctuaryBadge.textContent = readyCount > 0 ? `${readyCount}!` : String(badgeNum);
+        } else {
+          dom.sanctuaryBadge.classList.add('hidden');
+        }
+
+        renderFooterRecentPets();
+      }
+
+      // ==========================================
+      // 8. Visual Celebration & Flying Gem Helpers
+      // ==========================================
+      function showFeedback(message, tone = 'neutral', subHint = '', formulaText = '') {
+        dom.feedbackText.textContent = message;
+
+        if (formulaText) {
+          dom.formulaCalloutText.textContent = formulaText;
+          dom.formulaCallout.classList.remove('hidden', 'formula-pop-anim');
+          void dom.formulaCallout.offsetWidth;
+          dom.formulaCallout.classList.add('formula-pop-anim');
+        } else {
+          dom.formulaCallout.classList.add('hidden');
+          dom.formulaCalloutText.textContent = '';
+        }
+
+        dom.feedbackBanner.classList.remove(
+          'bg-emerald-500/35', 'border-emerald-200',
+          'bg-amber-400/35', 'border-amber-200',
+          'bg-white/20', 'border-white/40'
+        );
+
+        if (tone === 'success') {
+          dom.feedbackBanner.classList.add('bg-emerald-500/35', 'border-emerald-200');
+        } else if (tone === 'gentle') {
+          dom.feedbackBanner.classList.add('bg-amber-400/35', 'border-amber-200');
+        } else {
+          dom.feedbackBanner.classList.add('bg-white/20', 'border-white/40');
+        }
+
+        if (subHint) {
+          dom.subPromptText.textContent = subHint;
+        }
+      }
+
+      function burstStarsAtElement(el) {
+        try {
+          const rect = el.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          const symbols = ['⭐', '✨', '💖', '🌟'];
+
+          for (let i = 0; i < 10; i++) {
+            const particle = document.createElement('span');
+            particle.className = 'burst-particle';
+            particle.textContent = symbols[i % symbols.length];
+            particle.style.left = `${cx}px`;
+            particle.style.top = `${cy}px`;
+
+            const angle = (i / 10) * Math.PI * 2;
+            const dist = 65 + (i % 3) * 28;
+            particle.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+            particle.style.setProperty('--ty', `${Math.sin(angle) * dist}px`);
+
+            document.body.appendChild(particle);
+            setTimeout(() => particle.remove(), 900);
+          }
+        } catch (err) {
+          // Ignore rect errors
+        }
+      }
+
+      function flyGemToJar(sourceEl) {
+        try {
+          if (!sourceEl || !dom.gemJarBtn) return;
+          const srcRect = sourceEl.getBoundingClientRect();
+          const jarRect = dom.gemJarBtn.getBoundingClientRect();
+          if (srcRect.width === 0 || jarRect.width === 0) return;
+
+          const startX = srcRect.left + srcRect.width / 2;
+          const startY = srcRect.top + srcRect.height / 2;
+          const endX = jarRect.left + jarRect.width / 2;
+          const endY = jarRect.top + jarRect.height / 2;
+
+          const flyer = document.createElement('span');
+          flyer.className = 'flying-gem';
+          flyer.textContent = '💎';
+          flyer.style.left = `${startX}px`;
+          flyer.style.top = `${startY}px`;
+          flyer.style.transform = 'translate(-50%, -50%) scale(1.2)';
+          document.body.appendChild(flyer);
+
+          requestAnimationFrame(() => {
+            flyer.style.transform = `translate(calc(-50% + ${endX - startX}px), calc(-50% + ${endY - startY}px)) scale(0.75) rotate(25deg)`;
+            flyer.style.opacity = '0.25';
+          });
+
+          setTimeout(() => flyer.remove(), 680);
+        } catch (err) {
+          // Ignore animation error
+        }
+      }
+
+      // ==========================================
+      // 9. Sorting Evaluation & Tier Progression
+      // ==========================================
+      function evaluateSort(portalKey) {
+        if (!state.currentPet || state.isTransitioning) return;
+
+        const pet = state.currentPet;
+        const num = pet.number;
+        const chosenRuleId = state.roundRules[portalKey];
+        const chosenRule = RULE_CATALOG[chosenRuleId];
+        const isMatch = chosenRule && chosenRule.test(num);
+
+        if (isMatch) {
+          state.isTransitioning = true;
+          setPetSelection(false);
+
+          state.stars += 1;
+          state.streak += 1;
+          state.bestStreak = Math.max(state.bestStreak, state.streak);
+          state.counts[portalKey] += 1;
+
+          if (isSquareNumber(num)) {
+            state.questStats.squaresSorted += 1;
+          }
+          if (isMultipleOf(num, 7)) {
+            state.questStats.sevensSorted += 1;
+          }
+          if (isMultipleOf(num, 3)) {
+            state.questStats.mult3Sorted += 1;
+          }
+
+          state.sanctuaryPets.push({
+            id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            emoji: pet.emoji,
+            displayName: pet.displayName,
+            number: num,
+            berries: 0
+          });
+
+          let leveledUpNow = false;
+          if (state.tierUnlocked < 2 && state.streak >= 5) {
+            state.tierUnlocked = 2;
+            state.activeTier = 2;
+            state.questStats.reachedTier2 = true;
+            leveledUpNow = true;
+            pickThreeDistinctRules();
+            renderPortalRules();
+          }
+
+          const completedQuests = checkAndAwardQuests();
+          saveGameState();
+          updateHudAndBadges(true);
+
+          const formulaText = buildSuccessFormula(chosenRuleId, num);
+          const praise = PRAISE_LINES[state.streak % PRAISE_LINES.length];
+          let headline = `🌟 ${praise} (+1 💎 Gem)`;
+          let sub = `${pet.displayName} (#${num}) joined the Whispering Sanctuary under "${chosenRule.shortName}"!`;
+
+          if (leveledUpNow) {
+            headline = '🚀 Tier 2 Unlocked! Multiples of 7 (× 7) & Square Numbers (1²–10²) are now in play!';
+            sub = 'Five in a row! New portal rules have been dealt for your next adventure.';
+          } else if (completedQuests.length > 0) {
+            headline = `🎉 Quest Complete: "${completedQuests[0].title}" (+${completedQuests[0].reward} 💎 Gems)!`;
+          }
+
+          showFeedback(headline, 'success', sub, formulaText);
+          SoundEngine.playSuccess();
+          burstStarsAtElement(dom.portals[portalKey]);
+          flyGemToJar(dom.portals[portalKey]);
+
+          dom.gemJarBtn.classList.remove('jar-wiggle-anim');
+          void dom.gemJarBtn.offsetWidth;
+          dom.gemJarBtn.classList.add('jar-wiggle-anim');
+
+          dom.activePet.classList.add('scale-75', 'opacity-0');
+          setTimeout(() => {
+            dom.activePet.classList.remove('scale-75', 'opacity-0');
+            spawnPet(num);
+          }, 520);
+        } else {
+          setPetSelection(false);
+          state.streak = 0;
+          saveGameState();
+          updateHudAndBadges();
+
+          const validNames = pet.matchingPortals
+            .map((k) => RULE_CATALOG[state.roundRules[k]]?.shortName)
+            .filter(Boolean);
+
+          showFeedback(
+            `Hmm, #${num} doesn’t fit "${chosenRule ? chosenRule.shortName : 'that rule'}" — try another portal!`,
+            'gentle',
+            validNames.length > 0
+              ? `Look for a portal matching: ${validNames.join(' or ')} (streak reset to 0).`
+              : 'Check the active rules on all three portals and try again!'
+          );
+          SoundEngine.playGentleHint();
+
+          dom.activePet.classList.remove('pet-wobble');
+          void dom.activePet.offsetWidth;
+          dom.activePet.classList.add('pet-wobble');
+        }
+      }
+
+      function switchView(viewName) {
+        state.activeView = viewName;
+        if (viewName === 'sanctuary') {
+          dom.viewSort.classList.add('hidden');
+          dom.viewSanctuary.classList.remove('hidden');
+          dom.tabSanctuaryBtn.setAttribute('aria-pressed', 'true');
+          dom.tabSortBtn.setAttribute('aria-pressed', 'false');
+          dom.tabSanctuaryBtn.classList.add('bg-white', 'text-purple-950', 'shadow');
+          dom.tabSanctuaryBtn.classList.remove('text-pink-100');
+          dom.tabSortBtn.classList.remove('bg-white', 'text-purple-950', 'shadow');
+          dom.tabSortBtn.classList.add('text-pink-100');
+          renderSanctuaryView();
+        } else {
+          dom.viewSanctuary.classList.add('hidden');
+          dom.viewSort.classList.remove('hidden');
+          dom.tabSortBtn.setAttribute('aria-pressed', 'true');
+          dom.tabSanctuaryBtn.setAttribute('aria-pressed', 'false');
+          dom.tabSortBtn.classList.add('bg-white', 'text-purple-950', 'shadow');
+          dom.tabSortBtn.classList.remove('text-pink-100');
+          dom.tabSanctuaryBtn.classList.remove('bg-white', 'text-purple-950', 'shadow');
+          dom.tabSanctuaryBtn.classList.add('text-pink-100');
+        }
+      }
+
+      // ==========================================
+      // 10. Event Listeners & Initialization
+      // ==========================================
+      function syncClueButtonAppearance() {
+        dom.helperToggleBtn.setAttribute('aria-pressed', String(state.showClue));
+        if (dom.helperToggleLabel) {
+          dom.helperToggleLabel.textContent = state.showClue ? 'Hide Hint' : 'Hint';
+        }
+        if (state.showClue) {
+          dom.helperToggleBtn.classList.remove('bg-amber-300/30', 'text-white');
+          dom.helperToggleBtn.classList.add('bg-amber-300', 'text-purple-950');
+        } else {
+          dom.helperToggleBtn.classList.add('bg-amber-300/30', 'text-white');
+          dom.helperToggleBtn.classList.remove('bg-amber-300', 'text-purple-950');
+        }
+        renderPortalHints();
+      }
+
+      function bindEvents() {
+        // View Tabs
+        dom.tabSortBtn.addEventListener('click', () => switchView('sort'));
+        dom.tabSanctuaryBtn.addEventListener('click', () => switchView('sanctuary'));
+        dom.footerOpenSanctuaryBtn.addEventListener('click', () => switchView('sanctuary'));
+        dom.backToSortBtn.addEventListener('click', () => switchView('sort'));
+
+        // Shuffle 3 Portal Rules
+        dom.newRoundRulesBtn.addEventListener('click', () => {
+          if (state.isTransitioning) return;
+          pickThreeDistinctRules();
+          renderPortalRules();
+          saveGameState();
+          spawnPet(state.currentPet ? state.currentPet.number : null);
+          showFeedback('🎲 Fresh 3 portal rules dealt! Check each portal before sorting.', 'neutral');
+          SoundEngine.playSelect();
+        });
+
+        // Tier 2 Unlock / Switch Button
+        dom.tierUnlockBtn.addEventListener('click', () => {
+          if (state.tierUnlocked < 2) {
+            state.tierUnlocked = 2;
+            state.activeTier = 2;
+            state.questStats.reachedTier2 = true;
+            pickThreeDistinctRules();
+            renderPortalRules();
+            checkAndAwardQuests();
+            saveGameState();
+            updateHudAndBadges();
+            spawnPet(state.currentPet ? state.currentPet.number : null);
+            showFeedback(
+              '🚀 Tier 2 Unlocked! Multiples of 7 (× 7) and Square Numbers (1²–10²) are now active!',
+              'success'
+            );
+            SoundEngine.playSuccess();
+          } else {
+            state.activeTier = state.activeTier === 2 ? 1 : 2;
+            pickThreeDistinctRules();
+            renderPortalRules();
+            saveGameState();
+            updateHudAndBadges();
+            spawnPet(state.currentPet ? state.currentPet.number : null);
+            showFeedback(
+              state.activeTier === 2
+                ? 'Switched to Tier 2 (includes × 7 & Square Numbers).'
+                : 'Switched to Tier 1 (Foundations & Multiples).',
+              'neutral'
+            );
+            SoundEngine.playSelect();
+          }
+        });
+
+        // Click / Tap Pet to toggle selection
+        dom.activePet.addEventListener('click', () => {
+          if (state.isTransitioning) return;
+          setPetSelection(!state.isSelected);
+        });
+
+        dom.activePet.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            if (!state.isTransitioning) {
+              setPetSelection(!state.isSelected);
+            }
+          }
+        });
+
+        // HTML5 Drag & Drop on Pet
+        dom.activePet.addEventListener('dragstart', (e) => {
+          if (state.isTransitioning) {
+            e.preventDefault();
+            return;
+          }
+          setPetSelection(true);
+          try {
+            e.dataTransfer.setData('text/plain', String(state.currentPet.number));
+            e.dataTransfer.effectAllowed = 'move';
+          } catch (err) {
+            // Ignore synthetic drag errors
+          }
+        });
+
+        dom.activePet.addEventListener('dragend', () => {
+          if (!state.isTransitioning) {
+            setPetSelection(false);
+          }
+        });
+
+        // Portal Clicks & Drag Targets
+        Object.entries(dom.portals).forEach(([key, portalEl]) => {
+          portalEl.addEventListener('click', () => {
+            if (!state.currentPet || state.isTransitioning) return;
+            evaluateSort(key);
+          });
+
+          portalEl.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            if (e.dataTransfer) {
+              e.dataTransfer.dropEffect = 'move';
+            }
+            portalEl.classList.add('scale-105', 'ring-4', 'ring-white');
+          });
+
+          portalEl.addEventListener('dragleave', () => {
+            portalEl.classList.remove('scale-105', 'ring-4', 'ring-white');
+          });
+
+          portalEl.addEventListener('drop', (e) => {
+            e.preventDefault();
+            portalEl.classList.remove('scale-105', 'ring-4', 'ring-white');
+            if (!state.currentPet || state.isTransitioning) return;
+            evaluateSort(key);
+          });
+        });
+
+        // Maths Clue / Hint Toggle (Shows thinking tips on the 3 portal cards)
+        dom.helperToggleBtn.addEventListener('click', () => {
+          state.showClue = !state.showClue;
+          syncClueButtonAppearance();
+          saveGameState();
+          SoundEngine.playSelect();
+        });
+
+        // Interactive Starlight Gem Jar Sparkle
+        dom.gemJarBtn.addEventListener('click', () => {
+          dom.gemJarBtn.classList.remove('jar-wiggle-anim');
+          void dom.gemJarBtn.offsetWidth;
+          dom.gemJarBtn.classList.add('jar-wiggle-anim');
+          burstStarsAtElement(dom.gemJarBtn);
+          SoundEngine.playSelect();
+          showFeedback(
+            `💎 Your Starlight Jar holds ${state.stars} ${state.stars === 1 ? 'gem' : 'gems'} and ${state.sanctuaryPets.length} sanctuary ${state.sanctuaryPets.length === 1 ? 'friend' : 'friends'}!`,
+            'neutral'
+          );
+        });
+
+        // Hatch Mystery Sanctuary Pet using 5 Gems from the Jar
+        dom.hatchJarBtn.addEventListener('click', () => {
+          if (state.stars < 5) {
+            showFeedback(
+              `You need 5 💎 Gems in your Starlight Jar to hatch a Mystery Pet (you have ${state.stars})!`,
+              'gentle'
+            );
+            SoundEngine.playGentleHint();
+            return;
+          }
+
+          state.stars -= 5;
+          const rareSpecies = [
+            { emoji: '🦄', name: 'Starlight Unicorn' },
+            { emoji: '🐉', name: 'Crystal Dragon' },
+            { emoji: '🦋', name: 'Moonbeam Butterfly' },
+            { emoji: '🦊', name: 'Nebula Fox' }
+          ];
+          const chosen = rareSpecies[Math.floor(Math.random() * rareSpecies.length)];
+          const rawName = FIRST_NAMES[Math.floor(Math.random() * FIRST_NAMES.length)];
+          const squareNumbersList = [4, 9, 16, 25, 36, 49, 64, 81, 100];
+          const luckyNum = squareNumbersList[Math.floor(Math.random() * squareNumbersList.length)];
+
+          const hatchedPet = {
+            id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            emoji: chosen.emoji,
+            displayName: `${rawName} the ${chosen.name}`,
+            number: luckyNum,
+            berries: 1,
+            isMysteryHatch: true
+          };
+
+          state.sanctuaryPets.push(hatchedPet);
+          saveGameState();
+          updateHudAndBadges();
+          if (state.activeView === 'sanctuary') {
+            renderSanctuaryView();
+          }
+
+          burstStarsAtElement(dom.gemJarBtn);
+          SoundEngine.playSuccess();
+          showFeedback(
+            `🥚✨ Hatched ${hatchedPet.displayName} (#${luckyNum}) into your Whispering Sanctuary!`,
+            'success',
+            'Visit Sanctuary & Quests to see your new rare companion!',
+            `${SQUARE_ROOTS[luckyNum]}² = ${SQUARE_ROOTS[luckyNum]} × ${SQUARE_ROOTS[luckyNum]} = ${luckyNum}!`
+          );
+        });
+
+        // Sound Toggle
+        dom.soundToggleBtn.addEventListener('click', () => {
+          SoundEngine.enabled = !SoundEngine.enabled;
+          dom.soundToggleBtn.setAttribute('aria-pressed', String(!SoundEngine.enabled));
+          if (SoundEngine.enabled) {
+            dom.soundIcon.textContent = '🔊';
+            if (dom.soundLabel) dom.soundLabel.textContent = 'Sound';
+            SoundEngine.playSelect();
+          } else {
+            dom.soundIcon.textContent = '🔇';
+            if (dom.soundLabel) dom.soundLabel.textContent = 'Muted';
+          }
+        });
+
+        // Reset All Progress
+        dom.resetBtn.addEventListener('click', () => {
+          const fresh = createDefaultState();
+          Object.assign(state, fresh);
+          pickThreeDistinctRules();
+          try {
+            localStorage.removeItem(STORAGE_KEY);
+          } catch (err) {
+            // Ignore storage errors
+          }
+
+          syncClueButtonAppearance();
+          renderPortalRules();
+          updateHudAndBadges();
+          renderSanctuaryView();
+          spawnPet(null);
+          switchView('sort');
+
+          showFeedback(
+            '✨ Fresh adventure started! Three new portal rules are ready.',
+            'neutral',
+            'Drag or tap the pet first, then tap a matching portal above.'
+          );
+          SoundEngine.playSelect();
+        });
+      }
+
+      function initGame() {
+        try {
+          loadGameState();
+          populateSkyDecorations();
+          bindEvents();
+          syncClueButtonAppearance();
+          renderPortalRules();
+          updateHudAndBadges();
+          spawnPet(null);
+        } catch (err) {
+          showFeedback('Ready to play! Tap a portal to begin sorting.', 'neutral');
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initGame);
+      } else {
+        initGame();
+      }
+    })();
+  </script>
+</body>
+</html>

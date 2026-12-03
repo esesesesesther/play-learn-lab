@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>The Unicorn's Starry Snack – Medium</title>
+<style>
+  :root{
+    --pink:#ff8fd4; --hot:#ff5cb8; --lilac:#c79bff; --purple:#7b4dff;
+    --glow:0 0 12px rgba(255,150,225,.85),0 0 28px rgba(180,120,255,.6);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;min-height:100%;}
+  body{
+    font-family:"Comic Sans MS","Chalkboard SE","Baloo 2","Trebuchet MS",system-ui,sans-serif;
+    color:#fff;overflow-x:hidden;user-select:none;touch-action:manipulation;
+    background:linear-gradient(180deg,#1e0b4a 0%,#3a1680 28%,#7a3bb8 58%,#d36fc4 82%,#ffb3dc 100%) fixed;
+    display:flex;flex-direction:column;align-items:center;padding:10px 10px 28px;
+  }
+
+  /* night sky */
+  .sky-star{position:fixed;border-radius:50%;background:#fff;pointer-events:none;z-index:0;
+    box-shadow:0 0 6px #fff,0 0 12px #ffc4ec;animation:twinkle 3s ease-in-out infinite;}
+  @keyframes twinkle{0%,100%{opacity:.2;transform:scale(.7)}50%{opacity:1;transform:scale(1.2)}}
+  .shooting{position:fixed;width:90px;height:2px;z-index:0;pointer-events:none;
+    background:linear-gradient(90deg,#fff,transparent);border-radius:2px;
+    box-shadow:0 0 8px #fff;animation:shoot 1.4s ease-out forwards;}
+  @keyframes shoot{from{opacity:1;transform:translate(0,0) rotate(-25deg)}to{opacity:0;transform:translate(-260px,120px) rotate(-25deg)}}
+  .moon{position:fixed;top:14px;right:16px;font-size:42px;z-index:0;filter:drop-shadow(0 0 14px #fff6c8);}
+
+  .wrap{position:relative;z-index:1;width:min(96vw,560px);display:flex;flex-direction:column;align-items:center;gap:10px;}
+
+  h1{margin:4px 0 0;text-align:center;font-size:clamp(24px,7vw,40px);
+    text-shadow:0 0 6px #fff,0 0 18px var(--hot),0 0 36px var(--purple);}
+
+  .topbar{width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;}
+  .pill{background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.55);border-radius:999px;
+    padding:6px 14px;font-size:20px;color:#fff;font-family:inherit;box-shadow:var(--glow);backdrop-filter:blur(6px);}
+  button.pill{cursor:pointer;}
+  .right{display:flex;gap:8px;}
+
+  /* unicorn stage */
+  .stage{position:relative;width:100%;display:flex;flex-direction:column;align-items:center;padding-top:6px;}
+  .unicorn{position:relative;width:clamp(150px,42vw,210px);height:clamp(150px,42vw,210px);
+    display:flex;align-items:center;justify-content:center;}
+  .unicorn .aura{position:absolute;inset:6%;border-radius:50%;
+    background:radial-gradient(circle,rgba(255,200,240,.55) 0,rgba(200,140,255,.25) 50%,transparent 70%);
+    animation:breathe 3s ease-in-out infinite;}
+  @keyframes breathe{0%,100%{transform:scale(.95);opacity:.8}50%{transform:scale(1.08);opacity:1}}
+  .uni-emoji{position:relative;font-size:clamp(110px,31vw,160px);line-height:1;
+    filter:drop-shadow(0 0 10px #fff) drop-shadow(0 0 24px var(--pink));
+    animation:hover 2.4s ease-in-out infinite;}
+  @keyframes hover{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  .belly{
+    position:absolute;bottom:2%;left:50%;transform:translateX(-50%);
+    width:clamp(62px,17vw,84px);height:clamp(62px,17vw,84px);border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    font-size:clamp(34px,10vw,48px);font-weight:bold;color:var(--purple);
+    background:radial-gradient(circle at 35% 30%,#fff 0,#ffe6f7 45%,#f3c4ff 100%);
+    border:4px solid #fff;box-shadow:0 0 14px #fff,0 0 30px var(--hot),0 0 50px var(--lilac);
+  }
+  .unicorn.happy .uni-emoji{animation:bounce .8s ease-out;}
+  @keyframes bounce{0%{transform:translateY(0) scale(1)}25%{transform:translateY(-38px) scale(1.08) rotate(-6deg)}
+    50%{transform:translateY(0) scale(.95,1.05)}70%{transform:translateY(-16px) rotate(5deg)}100%{transform:translateY(0)}}
+  .unicorn.chomp .uni-emoji{animation:chomp .4s ease-in-out 2;}
+  @keyframes chomp{50%{transform:scale(1.12,.92)}}
+  .bubble{position:absolute;top:2%;left:-6%;padding:6px 12px;border-radius:18px;font-size:22px;font-weight:bold;
+    background:#fff;color:var(--hot);box-shadow:0 0 14px #fff;opacity:0;transform:scale(.4);transition:all .3s;}
+  .bubble.show{opacity:1;transform:scale(1);}
+
+  .flying-star{position:fixed;z-index:15;font-size:44px;pointer-events:none;
+    filter:drop-shadow(0 0 10px #fff6a8) drop-shadow(0 0 20px #ffd700);
+    transition:transform 1s cubic-bezier(.4,-0.3,.6,1), opacity .3s;}
+
+  /* equation */
+  .equation{display:flex;align-items:center;gap:clamp(4px,1.6vw,10px);font-size:clamp(22px,6.5vw,36px);font-weight:bold;
+    padding:6px 18px;border-radius:22px;background:rgba(255,255,255,.14);
+    border:2px solid rgba(255,255,255,.5);box-shadow:var(--glow);backdrop-filter:blur(6px);}
+  .eq-box{min-width:1.6em;padding:0 .2em;height:1.5em;border-radius:14px;display:flex;align-items:center;justify-content:center;
+    background:rgba(255,255,255,.2);border:3px dashed rgba(255,255,255,.8);}
+  .eq-box.filled{background:#fff;color:var(--purple);border:3px solid #fff;box-shadow:0 0 12px #fff,0 0 22px var(--pink);}
+  .op{color:#ffd9f2;text-shadow:0 0 8px var(--hot);}
+  .subtitle{margin-top:-6px;font-size:18px;letter-spacing:2px;text-shadow:0 0 8px #fff,0 0 16px var(--hot);}
+  .mode-tag{padding:6px 16px;border-radius:999px;font-size:clamp(17px,4.6vw,21px);font-weight:bold;
+    background:linear-gradient(135deg,rgba(255,92,184,.55),rgba(123,77,255,.55));border:2px solid #fff;
+    box-shadow:0 0 12px #fff,0 0 24px var(--hot);animation:pop .4s ease-out;}
+  .belly.mid{font-size:clamp(28px,8vw,38px);}
+  .belly.big{font-size:clamp(22px,6.5vw,30px);width:clamp(70px,19vw,92px);height:clamp(70px,19vw,92px);}
+  .cloud-num b.mid{font-size:clamp(32px,9vw,46px);}
+  .cloud-num b.big{font-size:clamp(26px,7.5vw,38px);}
+  .eq-target{color:#fff5c0;text-shadow:0 0 10px #ffe56b,0 0 22px #ffb700;}
+
+  /* clouds */
+  .clouds{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(6px,2vw,14px);padding:4px;}
+  .cloud{position:relative;width:100%;height:clamp(96px,25vw,130px);background:none;border:none;
+    padding:0;cursor:pointer;font-family:inherit;animation:drift 4s ease-in-out infinite;}
+  @keyframes drift{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+  .puff{position:absolute;left:6%;right:6%;bottom:6%;height:52%;border-radius:999px;
+    background:#fff8fd;box-shadow:0 0 16px rgba(255,190,240,.9),0 0 34px rgba(190,140,255,.6);
+    transition:background .25s, box-shadow .25s;}
+  .puff::before,.puff::after{content:'';position:absolute;border-radius:50%;background:inherit;}
+  .puff::before{width:42%;aspect-ratio:1;left:12%;bottom:42%;}
+  .puff::after{width:54%;aspect-ratio:1;right:10%;bottom:30%;}
+  .cloud-num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    padding-top:18%;z-index:2;color:var(--purple);}
+  .cloud-num b{font-size:clamp(36px,10vw,52px);line-height:1;text-shadow:0 0 6px #fff,0 0 2px #fff;}
+  .dots{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;width:72%;margin-top:3px;}
+  .dots i{width:clamp(6px,1.8vw,9px);height:clamp(6px,1.8vw,9px);border-radius:50%;background:#d27bff;}
+
+  .cloud.sel{animation:none;transform:translateY(-10px) scale(1.08);transition:transform .2s;}
+  .cloud.sel .puff{background:#ffd3f0;box-shadow:0 0 16px #fff,0 0 34px var(--hot),0 0 60px var(--lilac);}
+  .cloud.hint .puff{animation:hintGlow .9s ease-in-out 4;}
+  @keyframes hintGlow{50%{background:#fff3b8;box-shadow:0 0 20px #fff,0 0 44px #ffd84d;}}
+  .cloud.away{animation:floatAway 1.2s ease-in forwards;pointer-events:none;}
+  @keyframes floatAway{to{transform:translate(var(--dx,30px),-140px) scale(.6);opacity:0;}}
+  .cloud.spawn{animation:spawn .8s ease-out;}
+  @keyframes spawn{from{transform:translateY(60px) scale(.4);opacity:0}to{transform:none;opacity:1}}
+  .cloud.eaten{animation:none;transition:transform .8s ease-in, opacity .8s ease-in;pointer-events:none;}
+
+  /* message */
+  .msg{width:100%;min-height:58px;padding:10px 14px;border-radius:20px;text-align:center;
+    font-size:clamp(18px,4.8vw,24px);line-height:1.3;display:flex;align-items:center;justify-content:center;
+    background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.5);box-shadow:var(--glow);backdrop-filter:blur(6px);}
+  .msg.good{background:rgba(255,240,170,.25);}
+  .msg.soft{background:rgba(255,170,220,.25);}
+
+  .btn{font-family:inherit;font-size:clamp(18px,5vw,22px);color:#fff;cursor:pointer;padding:12px 24px;border-radius:999px;
+    border:2px solid rgba(255,255,255,.85);background:linear-gradient(135deg,var(--hot),var(--purple));
+    box-shadow:0 0 12px #ffb3e6,0 0 26px rgba(150,90,255,.8);}
+  .btn:active{transform:scale(.94);}
+
+  .overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px;
+    background:rgba(30,10,80,.55);backdrop-filter:blur(5px);}
+  .overlay.hidden{display:none;}
+  .card{width:min(92vw,420px);text-align:center;padding:26px 20px;border-radius:30px;
+    background:linear-gradient(170deg,#4a1f9e,#9b4fd0 55%,#ff9fd6);border:3px solid #fff;
+    box-shadow:0 0 30px #fff,0 0 60px var(--hot);animation:pop .4s ease-out;}
+  @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+  .card .big{font-size:70px;filter:drop-shadow(0 0 14px #fff);}
+  .card h2{margin:6px 0;font-size:30px;text-shadow:0 0 10px #fff,0 0 20px var(--hot);}
+  .card p{font-size:20px;line-height:1.4;margin:8px 0 18px;}
+
+  .confetti{position:fixed;top:-50px;z-index:30;pointer-events:none;animation:fall linear forwards;}
+  @keyframes fall{to{transform:translateY(110vh) rotate(540deg);opacity:.8}}
+  .spark{position:fixed;z-index:16;pointer-events:none;font-size:22px;animation:burst .8s ease-out forwards;}
+  @keyframes burst{to{transform:translate(var(--x),var(--y)) scale(.3);opacity:0}}
+</style>
+</head>
+<body>
+<div class="moon">🌙</div>
+
+<div class="wrap">
+  <h1>🦄 The Unicorn's Starry Snack</h1>
+  <div class="subtitle">✨ Medium ✨</div>
+
+  <div class="topbar">
+    <div class="pill" id="stars">⭐ 0</div>
+    <div class="right">
+      <button class="pill" id="hintBtn" aria-label="Hint">💡</button>
+      <button class="pill" id="soundBtn" aria-label="Sound on or off">🔊</button>
+    </div>
+  </div>
+
+  <div class="mode-tag" id="modeTag">➕ Add 2 clouds</div>
+
+  <div class="stage">
+    <div class="unicorn" id="unicorn">
+      <div class="aura"></div>
+      <div class="uni-emoji">🦄</div>
+      <div class="belly" id="target">10</div>
+      <div class="bubble" id="bubble">Yum! 😋</div>
+    </div>
+  </div>
+
+  <div class="equation" id="equation"></div>
+
+  <div class="clouds" id="clouds"></div>
+
+  <div class="msg" id="msg">Tap two clouds that make the unicorn's number!</div>
+</div>
+
+<div class="overlay" id="startOverlay">
+  <div class="card">
+    <div class="big">🦄</div>
+    <h2>The Unicorn's Starry Snack</h2>
+    <p>The unicorn is hungry for stars! ⭐<br>
+       Pick the clouds that make the number on her tummy.<br>
+       Some are <b>adding</b> ➕, some are <b>take away</b> ➖!</p>
+    <button class="btn" id="playBtn">Let's Play ✨</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="fullOverlay">
+  <div class="card">
+    <div class="big">🌈</div>
+    <h2>Tummy full of stars!</h2>
+    <p>You fed the unicorn <b id="fullCount">5</b> stars!<br>She is SO happy! 💖</p>
+    <button class="btn" id="moreBtn">Keep Playing ➜</button>
+  </div>
+</div>
+
+<script>
+// ===== LOGIC-START (pure maths, no screen code) =====
+const Logic = (() => {
+  const CLOUDS = 6;
+  const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  // k = how many clouds to pick, op = '+' or '−'
+  const MODES = {
+    add2:    { k: 2, op: '+', label: '➕ Add 2 clouds' },
+    add3:    { k: 3, op: '+', label: '➕ Add 3 clouds' },
+    sub:     { k: 2, op: '−', label: '➖ Big one take away small one' },
+    tens:    { k: 2, op: '+', label: '➕ Add the tens' },
+    tensSub: { k: 2, op: '−', label: '➖ Take away the tens' },
+  };
+
+  // The one place the answer is worked out. Subtraction is always big − small.
+  function result(mode, vals) {
+    if (MODES[mode].op === '+') return vals.reduce((s, v) => s + v, 0);
+    return Math.max(...vals) - Math.min(...vals);
+  }
+  function isCorrect(mode, vals, T) {
+    return vals.length === MODES[mode].k && result(mode, vals) === T;
+  }
+
+  // every set of k different cloud positions
+  function combos(n, k, start = 0, cur = [], out = []) {
+    if (cur.length === k) { out.push(cur.slice()); return out; }
+    for (let i = start; i < n; i++) { cur.push(i); combos(n, k, i + 1, cur, out); cur.pop(); }
+    return out;
+  }
+  // a winning set of positions that includes all of `must`, or null
+  function findSolution(nums, mode, T, must = []) {
+    for (const c of combos(nums.length, MODES[mode].k))
+      if (must.every(m => c.includes(m)) && isCorrect(mode, c.map(i => nums[i]), T)) return c;
+    return null;
+  }
+
+  function pickMode(stars) {
+    if (stars === 0) return 'add2';
+    const w = [['add2', 3], ['sub', 3], ['add3', 2], ['tens', 2], ['tensSub', 1]];
+    let r = Math.random() * w.reduce((s, x) => s + x[1], 0);
+    for (const [m, n] of w) { if ((r -= n) < 0) return m; }
+    return 'add2';
+  }
+
+  // Each mode: a target T, solGen() = a fresh correct set for THAT T, distract() = a random cloud.
+  function makeRound(stars, forceMode) {
+    const mode = forceMode || pickMode(stars);
+    const hard = stars >= 5;
+    let T, solGen, distract, lo, hi, step = 1;
+
+    if (mode === 'add2') {
+      const max = hard ? 50 : 30;
+      T = rand(11, max);
+      solGen = () => { const a = rand(1, T - 1); return [a, T - a]; };
+      distract = () => rand(1, T - 1);
+      lo = 1; hi = T - 1;
+    } else if (mode === 'sub') {
+      const max = hard ? 50 : 30;
+      T = rand(2, hard ? 25 : 15);
+      solGen = () => { const b = rand(1, max - T); return [b + T, b]; };
+      distract = () => rand(1, max);
+      lo = 1; hi = max;
+    } else if (mode === 'add3') {
+      T = rand(6, hard ? 20 : 15);
+      solGen = () => {                       // three numbers 1–9 that add to T
+        const x = rand(Math.max(1, T - 18), Math.min(9, T - 2));
+        const r = T - x;
+        const y = rand(Math.max(1, r - 9), Math.min(9, r - 1));
+        return [x, y, r - y];
+      };
+      distract = () => rand(1, 9);
+      lo = 1; hi = 9;
+    } else if (mode === 'tens') {
+      const max10 = hard ? 50 : 20;          // target up to 500 (or 200 early on)
+      const T10 = rand(3, max10);
+      T = T10 * 10;
+      solGen = () => { const a = rand(1, T10 - 1); return [a * 10, (T10 - a) * 10]; };
+      distract = () => rand(1, T10 - 1) * 10;
+      lo = 10; hi = T - 10; step = 10;
+    } else { // tensSub
+      const max10 = hard ? 50 : 20;
+      const T10 = rand(1, max10 - 2);
+      T = T10 * 10;
+      solGen = () => { const b = rand(1, max10 - T10); return [(b + T10) * 10, b * 10]; };
+      distract = () => rand(1, max10) * 10;
+      lo = 10; hi = max10 * 10; step = 10;
+    }
+
+    const nums = solGen();
+    while (nums.length < CLOUDS) nums.push(distract());
+    shuffle(nums);
+    return { mode, k: MODES[mode].k, op: MODES[mode].op, label: MODES[mode].label, T, nums, solGen, distract, lo, hi, step };
+  }
+
+  // Replace the clouds at idxs. The board is always left with at least one correct answer.
+  function respawn(round, idxs) {
+    const nums = round.nums.slice();
+    for (let t = 0; t < 200; t++) {
+      idxs.forEach(i => nums[i] = round.distract());
+      if (findSolution(nums, round.mode, round.T)) return nums;
+    }
+    const s = shuffle(round.solGen());       // fallback: plant a correct set in the new clouds
+    if (s.length === idxs.length) idxs.forEach((i, j) => nums[i] = s[j]);
+    else { s.forEach((v, j) => nums[idxs[j % idxs.length]] = v); }
+    return nums;
+  }
+
+  return { MODES, result, isCorrect, findSolution, makeRound, respawn, combos };
+})();
+// ===== LOGIC-END =====
+
+(() => {
+  let round = null, nums = [], sel = [], stars = 0, busy = false, soundOn = true, hintTimer = null;
+  const $ = id => document.getElementById(id);
+  const cloudsEl = $('clouds'), msgEl = $('msg'), uni = $('unicorn');
+  const cloudEls = [];
+  const pickFrom = arr => arr[Math.floor(Math.random() * arr.length)];
+
+  /* ---------- sound + voice ---------- */
+  let ac = null;
+  function tone(f, d = .25, delay = 0, vol = .15, type = 'sine') {
+    if (!soundOn) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.value = f;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(vol, t + .02);
+      g.gain.exponentialRampToValueAtTime(.001, t + d);
+      o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d + .05);
+    } catch (e) {}
+  }
+  let voice = null;
+  function pickVoice() {
+    const vs = speechSynthesis.getVoices();
+    voice = vs.find(v => /^en/i.test(v.lang) && /(female|samantha|karen|victoria|zira|serena|moira|tessa|fiona|libby|sonia)/i.test(v.name))
+         || vs.find(v => /^en/i.test(v.lang)) || null;
+  }
+  if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+  function speak(t) {
+    if (!soundOn || !('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(t);
+    if (voice) u.voice = voice;
+    u.pitch = 1.35; u.rate = .9; speechSynthesis.speak(u);
+  }
+  function say(html, mood = '', voiceText = null) {
+    msgEl.innerHTML = html; msgEl.className = 'msg' + (mood ? ' ' + mood : '');
+    if (voiceText) speak(voiceText);
+  }
+
+  const isSub = () => round.op === '−';
+  const T = () => round.T;
+  // numbers in the order they should be shown: subtraction always big − small
+  const ordered = vals => isSub() ? vals.slice().sort((a, b) => b - a) : vals.slice();
+  const sentence = vals => { const v = ordered(vals); return v.join(isSub() ? ' take away ' : ' and '); };
+  const written = vals => ordered(vals).join(` ${round.op} `);
+
+  function goalText() {
+    if (round.mode === 'add3') return [`Find <b>3 clouds</b> that add up to <b>${T()}</b> ✨`, `Find three clouds that add up to ${T()}!`];
+    if (isSub()) return [`Find 2 clouds: <b>big take away small</b> makes <b>${T()}</b> ✨`, `Find two clouds. The big one take away the small one makes ${T()}!`];
+    return [`Find 2 clouds that add up to <b>${T()}</b> ✨`, `Find two clouds that add up to ${T()}!`];
+  }
+
+  /* ---------- drawing ---------- */
+  function sizeClass(n) { return n >= 100 ? 'big' : n >= 10 ? 'mid' : ''; }
+  function cloudHTML(n) {
+    const dots = n <= 10 ? `<div class="dots">${'<i></i>'.repeat(n)}</div>` : '';
+    return `<div class="puff"></div><div class="cloud-num"><b class="${sizeClass(n)}">${n}</b>${dots}</div>`;
+  }
+  function buildClouds() {
+    cloudsEl.innerHTML = ''; cloudEls.length = 0;
+    nums.forEach((n, i) => {
+      const b = document.createElement('button');
+      b.className = 'cloud spawn';
+      b.innerHTML = cloudHTML(n);
+      b.setAttribute('aria-label', 'Cloud ' + n);
+      b.addEventListener('click', () => tapCloud(i));
+      b.addEventListener('animationend', e => { if (e.animationName === 'spawn') { b.classList.remove('spawn'); b.style.animationDelay = (i * .4) + 's'; } });
+      cloudsEl.appendChild(b); cloudEls.push(b);
+    });
+  }
+  function refreshCloud(i) {
+    const b = cloudEls[i];
+    b.className = 'cloud';
+    b.style.transform = ''; b.style.opacity = '';
+    b.innerHTML = cloudHTML(nums[i]);
+    b.setAttribute('aria-label', 'Cloud ' + nums[i]);
+    void b.offsetWidth; b.classList.add('spawn');
+  }
+  function buildEq() {
+    const boxes = Array.from({ length: round.k }, (_, j) => `<div class="eq-box" id="eq${j}">?</div>`);
+    $('equation').innerHTML = boxes.join(`<span class="op">${round.op}</span>`) +
+      `<span class="op">=</span><span class="eq-target">${T()}</span>`;
+  }
+  function updateEq() {
+    const vals = sel.map(i => nums[i]);
+    const shown = vals.length === round.k ? ordered(vals) : vals;
+    for (let j = 0; j < round.k; j++) {
+      const b = $('eq' + j);
+      b.textContent = shown[j] !== undefined ? shown[j] : '?';
+      b.classList.toggle('filled', shown[j] !== undefined);
+    }
+  }
+
+  /* ---------- rounds ---------- */
+  function newRound(announce = true) {
+    round = Logic.makeRound(stars);
+    nums = round.nums.slice(); sel = []; busy = false;
+    const belly = $('target');
+    belly.textContent = T();
+    belly.className = 'belly ' + sizeClass(T());
+    const tag = $('modeTag');
+    tag.textContent = round.label;
+    tag.style.animation = 'none'; void tag.offsetWidth; tag.style.animation = '';
+    buildEq(); buildClouds(); updateEq();
+    const [h, v] = goalText();
+    say(h, '', announce ? v : null);
+  }
+
+  function tapCloud(i) {
+    if (busy) return;
+    clearHint();
+    const pos = sel.indexOf(i);
+    if (pos > -1) { sel.splice(pos, 1); cloudEls[i].classList.remove('sel'); tone(440, .12, 0, .08); updateEq(); return; }
+
+    sel.push(i);
+    cloudEls[i].classList.add('sel');
+    tone(560 + sel.length * 160, .2);
+    updateEq();
+
+    if (sel.length < round.k) {
+      const vals = sel.map(x => nums[x]);
+      if (round.mode === 'add3' && sel.length === 2) {
+        const s = vals[0] + vals[1];
+        say(`${vals[0]} + ${vals[1]} = <b>${s}</b> so far. Pick <b>1 more</b> cloud!`, '', `${s} so far. One more cloud!`);
+      } else if (round.mode === 'add3') {
+        say(`<b>${vals[0]}</b>… pick <b>2 more</b> clouds!`, '', String(vals[0]));
+      } else {
+        say(`<b>${vals[0]}</b> and…? Find its partner to make <b>${T()}</b>`, '', String(vals[0]));
+      }
+      return;
+    }
+
+    busy = true;
+    const vals = sel.map(x => nums[x]);
+    if (Logic.isCorrect(round.mode, vals, T())) setTimeout(() => correct(sel.slice()), 350);
+    else setTimeout(() => wrong(sel.slice()), 350);
+  }
+
+  function correct(idxs) {
+    const vals = idxs.map(i => nums[i]);
+    say(`<b>${written(vals)} = ${T()}</b> 🎉 Yum yum!`, 'good', `${sentence(vals)} makes ${T()}! Yum yum!`);
+    [0, 4, 7, 12].forEach((s, k) => tone(523 * Math.pow(2, s / 12), .4, k * .1, .14));
+
+    const ur = uni.getBoundingClientRect();
+    idxs.forEach(i => {
+      const el = cloudEls[i], r = el.getBoundingClientRect();
+      const dx = ur.left + ur.width / 2 - (r.left + r.width / 2);
+      const dy = ur.top + ur.height * .6 - (r.top + r.height / 2);
+      el.classList.remove('sel'); el.classList.add('eaten');
+      requestAnimationFrame(() => { el.style.transform = `translate(${dx}px,${dy}px) scale(.2)`; el.style.opacity = '0'; });
+    });
+    setTimeout(eatStar, 700);
+  }
+
+  function eatStar() {
+    const ur = uni.getBoundingClientRect();
+    const s = document.createElement('div');
+    s.className = 'flying-star'; s.textContent = '🌟';
+    const sx = Math.random() < .5 ? 20 : window.innerWidth - 70;
+    s.style.left = sx + 'px'; s.style.top = '30px';
+    document.body.appendChild(s);
+    const tx = ur.left + ur.width * .3 - sx, ty = ur.top + ur.height * .25 - 30;
+    requestAnimationFrame(() => requestAnimationFrame(() => { s.style.transform = `translate(${tx}px,${ty}px) scale(.5) rotate(360deg)`; }));
+    tone(1568, .5, .3, .07); tone(2093, .6, .6, .06);
+
+    setTimeout(() => {
+      s.style.opacity = '0';
+      setTimeout(() => s.remove(), 300);
+      burst(ur.left + ur.width * .35, ur.top + ur.height * .3);
+      uni.classList.remove('happy', 'chomp'); void uni.offsetWidth;
+      uni.classList.add('chomp');
+      setTimeout(() => { uni.classList.remove('chomp'); uni.classList.add('happy'); }, 800);
+      $('bubble').classList.add('show');
+      tone(330, .1, 0, .1, 'triangle'); tone(392, .1, .15, .1, 'triangle');
+      stars++; $('stars').textContent = '⭐ ' + stars;
+    }, 1050);
+
+    setTimeout(() => {
+      $('bubble').classList.remove('show'); uni.classList.remove('happy');
+      if (stars % 5 === 0) {
+        $('fullCount').textContent = stars;
+        confetti();
+        speak(`Wow! You fed the unicorn ${stars} stars! She is so happy!`);
+        $('fullOverlay').classList.remove('hidden');
+      } else newRound();
+    }, 2600);
+  }
+
+  function wrong(idxs) {
+    const vals = idxs.map(i => nums[i]);
+    const r = Logic.result(round.mode, vals);
+    say(`${written(vals)} makes <b>${r}</b>. We need <b>${T()}</b> — try again! ☁️`, 'soft',
+        `${sentence(vals)} makes ${r}. We need ${T()}. Let's try again!`);
+    tone(392, .3, 0, .1, 'triangle'); tone(349, .4, .2, .1, 'triangle');
+
+    setTimeout(() => {
+      idxs.forEach((i, k) => {
+        const el = cloudEls[i];
+        el.classList.remove('sel');
+        el.style.setProperty('--dx', ((k - (idxs.length - 1) / 2) * 60) + 'px');
+        el.classList.add('away');
+      });
+    }, 1500);
+
+    setTimeout(() => {
+      round.nums = nums;
+      nums = Logic.respawn(round, idxs);
+      round.nums = nums;
+      idxs.forEach(refreshCloud);
+      sel = []; updateEq(); busy = false;
+      say(`New clouds! ${goalText()[0]}`);
+    }, 2800);
+  }
+
+  /* ---------- hint ---------- */
+  function clearHint() { cloudEls.forEach(c => c.classList.remove('hint')); clearTimeout(hintTimer); }
+  $('hintBtn').onclick = () => {
+    if (busy) return;
+    clearHint();
+    let sol = Logic.findSolution(nums, round.mode, T(), sel);
+    if (!sol) {                       // what's picked can't be part of an answer: start fresh
+      sel.forEach(i => cloudEls[i].classList.remove('sel'));
+      sel = []; updateEq();
+      sol = Logic.findSolution(nums, round.mode, T());
+      if (!sol) return;
+      cloudEls[sol[0]].classList.add('hint');
+      say(`Let's start again with <b>${nums[sol[0]]}</b>! 💡`, '', `Let's start again with ${nums[sol[0]]}!`);
+    } else {
+      const next = sol.find(i => !sel.includes(i));
+      cloudEls[next].classList.add('hint');
+      say(`Try the glowing cloud: <b>${nums[next]}</b> 💡`, '', `Try ${nums[next]}!`);
+    }
+    hintTimer = setTimeout(clearHint, 3800);
+  };
+
+  /* ---------- effects ---------- */
+  function burst(x, y) {
+    for (let k = 0; k < 10; k++) {
+      const s = document.createElement('div');
+      s.className = 'spark'; s.textContent = k % 2 ? '✨' : '⭐';
+      s.style.left = x + 'px'; s.style.top = y + 'px';
+      const ang = (k / 10) * Math.PI * 2;
+      s.style.setProperty('--x', Math.cos(ang) * 70 + 'px');
+      s.style.setProperty('--y', Math.sin(ang) * 70 + 'px');
+      document.body.appendChild(s);
+      setTimeout(() => s.remove(), 850);
+    }
+  }
+  function confetti() {
+    const bits = ['💖', '✨', '🌟', '💜', '⭐', '🌸', '🦄'];
+    for (let k = 0; k < 45; k++) {
+      const s = document.createElement('div');
+      s.className = 'confetti'; s.textContent = bits[k % bits.length];
+      s.style.left = Math.random() * 100 + 'vw';
+      s.style.fontSize = (18 + Math.random() * 22) + 'px';
+      const dur = 2.2 + Math.random() * 2;
+      s.style.animationDuration = dur + 's';
+      s.style.animationDelay = Math.random() * .6 + 's';
+      document.body.appendChild(s);
+      setTimeout(() => s.remove(), (dur + .7) * 1000);
+    }
+  }
+  for (let k = 0; k < 45; k++) {
+    const s = document.createElement('div');
+    s.className = 'sky-star';
+    const sz = 1.5 + Math.random() * 3;
+    s.style.width = s.style.height = sz + 'px';
+    s.style.left = Math.random() * 100 + 'vw';
+    s.style.top = Math.random() * 75 + 'vh';
+    s.style.animationDelay = Math.random() * 3 + 's';
+    s.style.animationDuration = 2 + Math.random() * 3 + 's';
+    document.body.appendChild(s);
+  }
+  setInterval(() => {
+    const s = document.createElement('div');
+    s.className = 'shooting';
+    s.style.left = (40 + Math.random() * 60) + 'vw';
+    s.style.top = (Math.random() * 30) + 'vh';
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 1500);
+  }, 6000);
+
+  /* ---------- buttons ---------- */
+  $('soundBtn').onclick = () => {
+    soundOn = !soundOn;
+    $('soundBtn').textContent = soundOn ? '🔊' : '🔇';
+    if (!soundOn && 'speechSynthesis' in window) speechSynthesis.cancel();
+  };
+  $('playBtn').onclick = () => {
+    $('startOverlay').classList.add('hidden');
+    tone(784, .3); tone(1047, .4, .12);
+    speak(`The unicorn is hungry for stars! ${goalText()[1]}`);
+  };
+  $('moreBtn').onclick = () => { $('fullOverlay').classList.add('hidden'); newRound(); };
+
+  newRound(false);
+})();
+</script>
+</body>
+</html>
